@@ -1,5 +1,6 @@
 analyzer:
   exclude:
+    - references/**
     - .tools/**
     - build/**
     - windows/**

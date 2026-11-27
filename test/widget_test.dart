@@ -7,6 +7,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const HongguoApp());
+    await tester.pumpAndSettle();
     expect(
       tester
           .widget<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))

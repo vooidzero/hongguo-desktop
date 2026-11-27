@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const HongguoApp());
@@ -7,13 +8,35 @@ class HongguoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final (fontFamily, fontFallback) = switch (defaultTargetPlatform) {
+      TargetPlatform.windows => (
+        'Segoe UI',
+        const ['Microsoft YaHei UI', 'Microsoft YaHei'],
+      ),
+      TargetPlatform.macOS => ('PingFang SC', const ['Helvetica Neue']),
+      _ => (null, const <String>[]),
+    };
     return MaterialApp(
       title: '红果桌面',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('zh', 'CN'),
+      supportedLocales: const [Locale('zh', 'CN')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      themeMode: ThemeMode.light,
       theme: ThemeData(
+        fontFamily: fontFamily,
+        fontFamilyFallback: fontFallback,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF008B76),
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF7F9F8),
+        navigationRailTheme: const NavigationRailThemeData(
+          backgroundColor: Colors.white,
+        ),
+        cardTheme: const CardThemeData(
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
         ),
         useMaterial3: true,
       ),
