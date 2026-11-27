@@ -1,0 +1,65 @@
+# 红果桌面客户端
+
+个人使用的 Flutter 桌面客户端，目标平台为 Windows amd64 和 macOS aarch64。
+
+## 技术方案
+
+- Dart / Flutter：桌面界面与独立实现的接口客户端。
+- media_kit / libmpv：视频播放，接入前先验证真实片源。
+- Riverpod：应用状态。
+- SQLite / Drift：收藏、观看进度与设置。
+- 不直接依赖 openhongguo SDK；协议实现参考 https://github.com/beilunyang/openhongguo 。
+
+## 功能约定
+
+- 首页：搜索、收藏、最近观看；搜索默认筛选漫剧，可切换真人剧。
+- 详情：封面、标题、集数、热度、评分、标签、简介，按接口实际字段展示；选集网格始终展开。
+- 播放：保持画面比例，右侧选集，支持分季、每 30 集分组、当前播放与已观看状态。
+- 倍速：0.75、1、1.5、2、3，以及自定义；清晰度默认最高可播放项。
+- 切换清晰度恢复进度与播放状态；收藏和观看历史保存在本机。
+- 首版不包含推荐、评论、弹幕。
+
+## 开发阶段
+
+每个对话回合完成一个阶段，验证后进行 Git 提交。
+
+1. 环境检查、桌面工程骨架和 Windows 编译验证。
+2. 独立协议模块与搜索、详情、分集、真实播放链路验证。
+3. 播放器：倍速、清晰度、选集、异常处理。
+4. 按参考截图完成桌面首页、搜索、详情与播放布局。
+5. 收藏、历史、续播和设置持久化。
+6. Windows/macOS 打包与平台验收。
+
+## 本地开发
+
+Flutter SDK 放在 `.tools/flutter`，不提交到 Git。Windows 使用 `scripts/flutter.ps1` 调用本地 SDK。
+当前锁定 Flutter 3.50.1（Dart 3.14.0），版本记录在 `.flutter-version`；依赖锁文件提交到 Git。
+macOS 使用相同稳定版本的 Flutter SDK 与 Xcode；必须在 macOS 环境构建和验证。
+
+```powershell
+.\scripts\flutter.ps1 pub get
+.\scripts\flutter.ps1 analyze
+.\scripts\flutter.ps1 test
+.\scripts\flutter.ps1 build windows --release
+.\scripts\flutter.ps1 run -d windows
+```
+
+Windows 构建输出为 `build/windows/x64/runner/Release/`，运行或分发时需保留整个目录，不能只复制 EXE。
+
+原始界面参考由用户提供：详情页采用封面与基本信息区，分集从单行改为展开网格；播放页将移动端底部选集面板改为桌面右侧栏。
+截图保存在 `docs/reference/`，仅作为设计参考，不作为应用内容。
+
+## 上游协议参考
+
+`references/openhongguo/` 是独立克隆的上游仓库，保留自身 Git 历史，并被本仓库忽略；不是应用依赖。
+新工作区可运行 `git clone https://github.com/beilunyang/openhongguo.git references/openhongguo` 恢复参考源码。
+首次参考版本为 `cac5dbc0e1150c0f93e309d8de68bb483f50f499`（v0.4.1）。
+
+## 阶段 1 验证（2026-11-28）
+
+- Visual Studio Community 2026 18.12.1、MSVC x64/x86、CMake、Windows SDK 10.0.26100.0 检查通过。
+- `flutter analyze`：无问题。
+- `flutter test`：默认漫剧、筛选切换与首页/收藏/历史导航测试通过。
+- `flutter build windows --release`：Windows x64 Release 构建成功。
+- 当前界面为工程骨架，搜索、片源、播放和数据库尚未接入；不代表功能已经完成。
+- macOS 工程已生成并配置网络访问权限，尚未在 macOS 构建和运行。
