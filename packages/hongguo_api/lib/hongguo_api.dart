@@ -1,5 +1,7 @@
 library;
 
+export 'src/client.dart';
+
 export 'src/device.dart';
 export 'src/errors.dart';
 export 'src/models.dart';

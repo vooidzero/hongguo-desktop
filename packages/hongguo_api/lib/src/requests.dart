@@ -13,8 +13,78 @@ abstract final class Protocol {
   static const searchPath = '/reading/bookapi/search/tab/v';
   static const seriesPath = '/novel/player/video_detail/v1/';
   static const playbackPath = '/novel/player/multi_video_model/player/v1';
+  static const legacyPlaybackPath = '/novel/player/video_model/v1/';
   static const userAgent =
       'com.phoenix.read/73932 (Linux; U; Android 14; zh_CN; 23127PN0CC; Build/UKQ1.230804.001; Cronet/TTNetVersion:8d40f833 2026-03-03 QuicVersion:21ac1950 2025-11-18)';
+}
+
+List<QueryPair> playbackQuery(DeviceProfile p) {
+  if (!p.isRegistered) throw ArgumentError('Registered device required');
+  final common = Map.fromEntries(
+    deviceQuery(p).map((e) => MapEntry(e.$1, e.$2)),
+  );
+  common.addAll({
+    'version_code': '74332',
+    'version_name': '7.4.3.32',
+    'manifest_version_code': '74332',
+    'update_version_code': '74332',
+    'pv_player': '74332',
+    '_rticket': '',
+  });
+  return [
+    for (final key in const [
+      'device_platform',
+      'os',
+      'ssmix',
+      '_rticket',
+      'cdid',
+      'channel',
+      'aid',
+      'app_name',
+      'version_code',
+      'version_name',
+      'manifest_version_code',
+      'update_version_code',
+      'resolution',
+      'dpi',
+      'device_type',
+      'device_brand',
+      'language',
+      'os_api',
+      'os_version',
+      'ac',
+      'host_abi',
+      'dragon_device_type',
+      'pv_player',
+      'compliance_status',
+      'need_personal_recommend',
+      'player_so_load',
+      'is_android_pad_screen',
+      'iid',
+      'device_id',
+    ])
+      (key, common[key]!),
+  ];
+}
+
+List<int> seriesBody(String seriesId) {
+  if (!RegExp(r'^[1-9][0-9]{3,24}$').hasMatch(seriesId)) {
+    throw ArgumentError('Invalid series id');
+  }
+  return utf8.encode(
+    jsonEncode({
+      'series_id': seriesId,
+      'biz_param': {
+        'caller_scene': 'single_col',
+        'detail_page_version': 0,
+        'from_video_id': '',
+        'need_all_video_definition': false,
+        'need_mp4_align': false,
+        'source': 4,
+        'video_id_type': 1,
+      },
+    }),
+  );
 }
 
 enum DramaKind {

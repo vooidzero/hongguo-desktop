@@ -1,0 +1,159 @@
+import 'dart:math';
+import 'dart:convert';
+import 'device.dart';
+import 'models.dart';
+import 'parser.dart';
+import 'registration.dart';
+import 'requests.dart';
+import 'transport.dart';
+import 'signing/signer.dart';
+import 'signing/legacy.dart';
+import 'signing/primitives.dart' show helios;
+import 'errors.dart';
+
+/// Owned by the caller; close the supplied HTTP transport when no longer needed.
+class HongguoClient {
+  HongguoClient({
+    required this.transport,
+    required ProfileStore store,
+    DateTime Function()? clock,
+  }) : clock = clock ?? DateTime.now,
+       session = AnonymousSession(
+         transport: transport,
+         store: store,
+         clock: clock,
+       ),
+       signer = RequestSigner(clock: clock);
+  final ApiTransport transport;
+  final AnonymousSession session;
+  final RequestSigner signer;
+  final DateTime Function() clock;
+  final Random _random = Random.secure();
+
+  Future<SearchPage> search(
+    String keyword, {
+    DramaKind kind = DramaKind.comic,
+    int offset = 0,
+    int count = 20,
+  }) async {
+    if (keyword.trim().isEmpty || offset < 0 || count < 1 || count > 100) {
+      throw ArgumentError('Invalid search options');
+    }
+    final profile = await session.ensureRegistered();
+    final response = await _send(
+      profile,
+      Protocol.searchPath,
+      searchQuery(profile, keyword, kind: kind, offset: offset, count: count),
+    );
+    return parseSearch(response.body, currentOffset: offset);
+  }
+
+  Future<SeriesDetail> getSeries(String seriesId) async {
+    final body = seriesBody(seriesId);
+    final profile = await session.ensureRegistered();
+    final response = await _send(
+      profile,
+      Protocol.seriesPath,
+      deviceQuery(profile),
+      body: body,
+    );
+    return parseSeries(response.body);
+  }
+
+  Future<Playback> resolvePlayback(String episodeId) async {
+    final body = playbackBody(episodeId);
+    final profile = await session.ensureRegistered();
+    ApiResponse response;
+    try {
+      response = await _send(
+        profile,
+        Protocol.playbackPath,
+        playbackQuery(profile),
+        body: body,
+        playback: true,
+      );
+    } on ApiException catch (error) {
+      final routeUnavailable =
+          error.kind == ApiErrorKind.http &&
+          (error.statusCode == 404 || error.statusCode == 405);
+      if (error.kind != ApiErrorKind.emptyResponse && !routeUnavailable) {
+        rethrow;
+      }
+      // One compatibility fallback, same session. Never replace devices or
+      // retry rate limits/authentication/challenge failures automatically.
+      final legacyBody = utf8.encode(
+        jsonEncode({
+          'video_id': episodeId,
+          'biz_param': {
+            'video_id_type': 0,
+            'need_all_video_definition': true,
+            'video_platform': 3,
+          },
+        }),
+      );
+      response = await _send(
+        profile,
+        Protocol.legacyPlaybackPath,
+        deviceQuery(profile),
+        body: legacyBody,
+        legacy: true,
+      );
+    }
+    return parsePlayback(response.body, episodeId);
+  }
+
+  Future<ApiResponse> _send(
+    DeviceProfile p,
+    String path,
+    List<QueryPair> query, {
+    List<int>? body,
+    bool playback = false,
+    bool legacy = false,
+  }) async {
+    final signed = signer.sign(query, body: body, playback: playback);
+    final now = clock().millisecondsSinceEpoch;
+    final headers = <String, String>{
+      ...signed.headers,
+      'User-Agent': playback
+          ? Protocol.userAgent.replaceFirst('/73932', '/74332')
+          : Protocol.userAgent,
+      'x-ss-dp': '8662',
+      'lc': '101',
+      'x-reading-request': '$now-${_random.nextInt(1 << 31)}',
+      if (p.cookies['ttreq']?.isNotEmpty == true)
+        'Cookie':
+            'passport_csrf_token=; passport_csrf_token_default=; store-region=${p.cookies['store-region'] ?? ''}; store-region-src=${p.cookies['store-region-src'] ?? ''}; install_id=${p.installId}; ttreq=${p.cookies['ttreq']}',
+      if (playback) ...{
+        'Accept': 'application/json; charset=utf-8,application/x-protobuf',
+        'x-xs-from-web': '0',
+        'Content-Encoding': 'gzip',
+      },
+    };
+    if (legacy) {
+      final timestamp = int.parse(headers['x-khronos']!);
+      headers.remove('x-medusa');
+      headers['x-argus'] = argus(
+        signed.query,
+        body,
+        timestamp,
+        _random.nextInt(1 << 32),
+      );
+      headers['x-ladon'] = helios(
+        timestamp,
+        _random.nextInt(1 << 32),
+        license: '1611921764',
+      );
+    }
+    // Do not run the signed query through queryParameters: field order and
+    // percent encoding are part of the signature.
+    final uri = Uri.parse('https://${Protocol.apiHost}$path?${signed.query}');
+    final response = await transport.send(
+      body == null ? 'GET' : 'POST',
+      uri,
+      headers: headers,
+      body: body,
+    );
+    decodeResponse(response);
+    return response;
+  }
+}

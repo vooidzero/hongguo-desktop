@@ -1,0 +1,69 @@
+import 'dart:io';
+import 'dart:convert';
+import 'package:hongguo_api/hongguo_api.dart';
+
+Future<void> main(List<String> args) async {
+  if (args.length < 2 || args.length > 3) {
+    stderr.writeln(
+      'Usage: dart run bin/probe_catalog.dart <profile-path> <keyword> [--playback]',
+    );
+    exitCode = 64;
+    return;
+  }
+  final transport = HttpApiTransport();
+  var stage = 'search';
+  try {
+    final client = HongguoClient(
+      transport: transport,
+      store: FileProfileStore(File(args[0])),
+    );
+    final page = await client.search(args[1]);
+    stdout.writeln(
+      jsonEncode({
+        'stage': stage,
+        'results': page.items.length,
+        'hasMore': page.hasMore,
+      }),
+    );
+    if (page.items.isEmpty) return;
+    stage = 'detail';
+    final detail = await client.getSeries(page.items.first.id);
+    stdout.writeln(
+      jsonEncode({
+        'stage': stage,
+        'title': detail.summary.title,
+        'episodes': detail.episodes.length,
+        'season': detail.seasonIndex,
+      }),
+    );
+    if (args.length == 3 && args[2] == '--playback') {
+      stage = 'playback';
+      final episode = detail.episodes.firstWhere((e) => !e.disabled);
+      final playback = await client.resolvePlayback(episode.id);
+      stdout.writeln(
+        jsonEncode({
+          'stage': stage,
+          'episode': episode.number,
+          'streams': [
+            for (final s in playback.streams)
+              {
+                'definition': s.definition,
+                'codec': s.codec,
+                'protected': s.protected,
+              },
+          ],
+          'clearCandidate': playback.highestClearStream?.definition,
+        }),
+      );
+    }
+  } on ApiException catch (e) {
+    stderr.writeln('$stage: $e');
+    exitCode = 1;
+  } catch (e) {
+    // Raw URLs, signing headers and device profiles must not appear in logs.
+    stderr.writeln('$stage failed (${e.runtimeType}).');
+    exitCode = 1;
+  } finally {
+    transport.close();
+  }
+}
