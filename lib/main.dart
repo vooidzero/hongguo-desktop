@@ -128,21 +128,21 @@ class _DesktopShellState extends State<DesktopShell> {
                     const SizedBox(height: 36),
                     const _EmptySection(
                       title: '最近观看',
-                      description: '观看后，可从这里继续上次的进度。',
+                      description: '观看后，可从这里打开该季最近播放的分集。',
                       icon: Icons.history,
                     ),
                     const SizedBox(height: 24),
                     const _EmptySection(
                       title: '我的收藏',
-                      description: '收藏的短剧将在这里展示。',
+                      description: '收藏的短剧分季将在这里展示，并显示观看到第几集。',
                       icon: Icons.bookmark_outline,
                     ),
                   ] else
                     _EmptySection(
                       title: _destination == 1 ? '暂无收藏' : '暂无观看记录',
                       description: _destination == 1
-                          ? '收藏的短剧将在这里展示。'
-                          : '观看后，可从这里继续上次的进度。',
+                          ? '收藏的短剧分季将在这里展示，并显示观看到第几集。'
+                          : '观看后，可从这里打开该季最近播放的分集。',
                       icon: _destination == 1
                           ? Icons.bookmark_outline
                           : Icons.history,
