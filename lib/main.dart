@@ -1,7 +1,13 @@
 import 'package:flutter/foundation.dart';
+import 'package:media_kit/media_kit.dart';
+import 'search_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const HongguoApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
+  runApp(const HongguoApp());
+}
 
 class HongguoApp extends StatelessWidget {
   const HongguoApp({super.key});
@@ -99,20 +105,11 @@ class _DesktopShellState extends State<DesktopShell> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '桌面客户端开发预览 · 接口尚未接入',
+                    '搜索短剧，选择一季开始观看',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 32),
                   if (_destination == 0) ...[
-                    const TextField(
-                      enabled: false,
-                      decoration: InputDecoration(
-                        prefixIcon: Icon(Icons.search),
-                        hintText: '搜索短剧（即将接入）',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: SegmentedButton<bool>(
@@ -125,6 +122,8 @@ class _DesktopShellState extends State<DesktopShell> {
                             setState(() => _comic = values.single),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    SearchPanel(comic: _comic),
                     const SizedBox(height: 36),
                     const _EmptySection(
                       title: '最近观看',

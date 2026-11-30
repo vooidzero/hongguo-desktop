@@ -44,6 +44,7 @@ macOS 使用相同稳定版本的 Flutter SDK 与 Xcode；必须在 macOS 环境
 
 ```powershell
 .\scripts\flutter.ps1 pub get
+.\scripts\prepare-windows-plugins.ps1
 .\scripts\flutter.ps1 analyze
 .\scripts\flutter.ps1 test
 .\scripts\flutter.ps1 build windows --release
@@ -51,6 +52,9 @@ macOS 使用相同稳定版本的 Flutter SDK 与 Xcode；必须在 macOS 环境
 ```
 
 Windows 构建输出为 `build/windows/x64/runner/Release/`，运行或分发时需保留整个目录，不能只复制 EXE。
+如果 Windows 未开启开发者模式，`pub get` 可能在生成插件链接时提示 symlink support；
+依赖下载完成后运行 `prepare-windows-plugins.ps1`，用工作区内目录联接连接插件，再执行构建即可。
+该脚本不会修改系统开发者模式，也不会覆盖已有目录。
 
 原始界面参考由用户提供：详情页采用封面与基本信息区，分集从单行改为展开网格；播放页将移动端底部选集面板改为桌面右侧栏。
 截图保存在 `docs/reference/`，仅作为设计参考，不作为应用内容。
@@ -102,3 +106,23 @@ Windows 构建输出为 `build/windows/x64/runner/Release/`，运行或分发时
 - 使用现有设备取得全球死考首集的 1080p bytevc1 片源；FFmpeg 7.1 成功解码前 5 秒音视频、150 帧，退出码 0，未保存媒体。
 - app_v1 / app_v2 / web_v2 合成向量与上游 Go 实现交叉核对通过；自动测试覆盖每档独立密钥、异常输入和不支持格式的拒绝处理。
 - 当前完成的是解码链路验证；尚未接入 media_kit 的桌面画面显示、倍速与选集。下一步完成播放器接入。
+
+## 桌面播放器接入（2026-11-30）
+
+- 首页真实搜索默认漫剧，支持真人剧筛选及翻页；点击搜索结果进入该季播放页。这是当前试播入口，完整详情页在下一阶段补齐。
+- media_kit 1.2.6 / media_kit_video 2.0.1 / media_kit_libs_video 1.0.7 接收独立协议包的 CENC 密钥，直接流式解码，运行客户端不依赖系统 FFmpeg。
+- 播放页提供暂停/继续、进度拖动、静音、0.75/1/1.5/2/3 倍及 0.25～5 倍自定义速度；默认选择最高受支持清晰度。
+- 切换清晰度保留当前时间、暂停状态和倍速；换集从头播放且保留倍速。侧边每 30 集分组，当前集和本次打开页面中已实际播放的分集使用不同颜色。
+- 观看标记目前仅在页面内存中。收藏、历史持久化、分季导航、详情页和 2GB 可配置缓存仍按后续阶段实现；没有保存集内播放进度。
+- 设备档案保存在系统应用数据目录，避免依赖启动时的工作目录。播放错误仅显示简短提示，界面不暴露签名 URL、密钥或设备标识。
+- macOS 原生播放器依赖已配置；本步仅在 Windows x64 验证，macOS arm64 仍需在 Mac 上构建与验收。
+- 验证通过：4 项本地单元/界面测试、1 项 Windows 真实桌面集成测试、全工程静态检查及 Windows x64 Release 构建。集成测试确认 1920×1080 首帧、暂停、1.5 倍速、720p 续播、换到第 2 集并返回首页。
+
+真实桌面集成测试（需要网络，会取址并播放两集的短段）：
+
+```powershell
+.\scripts\flutter.ps1 test integration_test/player_test.dart -d windows
+```
+
+回归测试覆盖切清晰度保留位置与暂停、换集重置位置、倍速保持、关闭期间请求与错误重试。
+进度条在启用状态变化时重建，规避 [Flutter #193706](https://github.com/flutter/flutter/issues/193706) 的菜单关闭期间语义树问题。
