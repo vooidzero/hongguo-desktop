@@ -4,6 +4,7 @@ import 'package:hongguo_api/hongguo_api.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'native_playback.dart';
 import 'playback_session.dart';
+import 'episode_grid.dart';
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key, required this.detail, required this.resolve});
@@ -18,7 +19,7 @@ class _PlayerPageState extends State<PlayerPage> {
   late final PlaybackSession session;
   late final VideoController video;
   final subscriptions = <StreamSubscription<dynamic>>[];
-  int group = 0;
+
   double? dragging;
   @override
   void initState() {
@@ -40,7 +41,7 @@ class _PlayerPageState extends State<PlayerPage> {
     final available = widget.detail.episodes.where((e) => !e.disabled);
     if (available.isNotEmpty) {
       final first = available.first;
-      group = widget.detail.episodes.indexOf(first) ~/ 30;
+
       unawaited(session.selectEpisode(first));
     }
   }
@@ -221,7 +222,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   Widget _episodes() {
     final all = widget.detail.episodes;
-    final count = (all.length / 30).ceil();
+
     return Container(
       color: Theme.of(context).colorScheme.surface,
       padding: const EdgeInsets.all(20),
@@ -246,56 +247,13 @@ class _PlayerPageState extends State<PlayerPage> {
           const SizedBox(height: 8),
           const Text('浅色：已播放 · 青色：当前集', style: TextStyle(fontSize: 12)),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (var i = 0; i < count; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(
-                        '${i * 30 + 1}–${((i + 1) * 30).clamp(0, all.length)}',
-                      ),
-                      selected: group == i,
-                      onSelected: (_) => setState(() => group = i),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
           Expanded(
-            child: GridView.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              itemCount: all.skip(group * 30).take(30).length,
-              itemBuilder: (context, i) {
-                final episode = all[group * 30 + i];
-                final current = session.episode?.id == episode.id;
-                return FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    backgroundColor: current
-                        ? Theme.of(context).colorScheme.primary
-                        : session.played.contains(episode.id)
-                        ? const Color(0xFFE6F2EE)
-                        : const Color(0xFFF1F3F2),
-                    foregroundColor: current ? Colors.white : null,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  onPressed: session.busy || episode.disabled
-                      ? null
-                      : () => session.selectEpisode(episode),
-                  child: Text('${episode.number}'),
-                );
-              },
+            child: EpisodeGrid(
+              episodes: all,
+              currentId: session.episode?.id,
+              played: session.played,
+              busy: session.busy,
+              onSelected: session.selectEpisode,
             ),
           ),
         ],
