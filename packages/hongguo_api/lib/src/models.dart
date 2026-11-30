@@ -70,10 +70,14 @@ class VideoStream {
     required this.dash,
     required this.hls,
     required this.encryption,
+    this.keyMaterial = '',
   });
   final Uri url;
   final Uri? backupUrl;
   final String definition, codec, encryption;
+
+  /// Wrapped per-rendition material; memory only, excluded from diagnostics.
+  final String keyMaterial;
   final int width, height, bitrate;
   final bool protected, dash, hls;
 

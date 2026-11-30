@@ -10,7 +10,8 @@
 - HTTP 总超时、响应体大小限制、gzip 解码、错误分类；错误文本不包含 URL、Cookie 或原始响应。
 - 有序搜索参数，默认漫剧，翻页保留筛选；V5 播放请求使用 device_level=1 并请求全部清晰度。
 - 搜索结果去重、详情和完整选集解析、0 起始集号归一化、播放模型分组、分辨率排序、备用 URL、独立音轨与加密标记。
-- 当前仅解析明文和 Base64 HTTP(S) 播放地址；key_seed 封装地址、内容密钥和播放适配尚未实现。
+- 当前仅解析明文和 Base64 HTTP(S) 播放地址；key_seed 封装地址尚未实现。
+- 每档流独立保存 spade_a，纯 Dart 解析 AES-128 内容密钥；prepareMedia 仅接受已知编码的普通 MP4 或 CENC AES-CTR，未知加密和无效密钥明确拒绝，DASH/HLS 暂不接入解码适配。
 - HongguoClient 提供真实搜索、详情和播放请求；签名直接绑定发送的有序查询串和请求体字节。
 - Gorgon / Helios / Medusa 及旧接口 Argus / Ladon 与上游固定向量核对。Medusa field-13 当前仅实现并选择已验证的 variant 5，在最多 1024 毫秒的 ticket 窗口内寻找；没有声称支持全部变体。
 - 播放 V5 返回空响应或 HTTP 404/405 时，使用同一档案尝试一次旧接口；不会自动换设备，也不会对限流、登录要求或其他错误进行兼容重试。
@@ -53,8 +54,20 @@
 
 ## 剩余工作
 
-取址已恢复；继续补充业务错误码和分页兼容处理，验证加密地址与内容密钥适配，
-以及 media_kit 实际解码。不能将注册、搜索或样例解析成功视为真实播放成功。
+取址和 FFmpeg CENC 解码已验证；继续补充业务错误码、分页兼容、key_seed 地址，
+以及 media_kit 实际播放。不能将短段命令行解码成功视为桌面 UI 播放完成。
+
+## 短段解码验证（2026-11-30）
+
+```powershell
+..\..\scripts\dart.ps1 run bin/probe_decode.dart ../../data/device-profile.json 全球死考 C:/Tools/ffmpeg/bin/ffmpeg.exe
+```
+
+复用已有档案，自动选择返回模型中最高分辨率流。FFmpeg 7.1 对真实 1080p bytevc1
+CENC AES-CTR 片源解码 5 秒（视频和音频均为必需映射），成功输出 150 帧、退出码 0。
+探针设置网络及进程超时，只输出帧数、时长和退出码，不保存媒体、不打印密钥和签名 URL。
+FFmpeg 是本步诊断工具，不是桌面程序运行依赖；后续由 media_kit/libmpv 接收 PreparedMedia。
+本步最终 38 项测试通过、静态检查无问题；三种封装的合成向量经独立 Go 实现交叉核对。
 
 `Playback.highestClearStream` 只选择已知兼容编码且未加密的流，是候选选择策略，
 不保证当前机器的硬件解码成功。后续播放器负责真正的能力检测与故障回退。

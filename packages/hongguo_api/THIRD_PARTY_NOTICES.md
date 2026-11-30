@@ -19,3 +19,8 @@ upstream attribution. Signature algorithm ports live in lib/src/signing;
 headers_v5.tsv, medusa_v5.tsv and f13_v5.txt retain upstream test vectors.
 Response fixtures contain synthetic media.invalid URLs. Fixtures are never
 used as application data.
+
+The spade envelope algorithm in lib/src/media.dart and the public reference
+vector in test/media_test.dart are adapted from upstream internal/drm/spade.go
+and spade_test.go at the revision above. Synthetic test vectors are generated
+locally and cross-checked against that Go implementation.

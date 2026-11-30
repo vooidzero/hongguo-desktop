@@ -241,6 +241,7 @@ Playback parsePlayback(List<int> bytes, String episodeId) {
         bitrate: _int(meta['bitrate']),
         protected: protected,
         encryption: method,
+        keyMaterial: _first([info['spade_a'], item['spade_a']]),
         dash: _text(meta['vtype']).toLowerCase() == 'dash',
         hls:
             _bool(item['hls']) ||
