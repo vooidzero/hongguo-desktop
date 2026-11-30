@@ -12,7 +12,7 @@ abstract final class Protocol {
   static const registerHost = 'log5-applog-lq.fqnovel.com';
   static const searchPath = '/reading/bookapi/search/tab/v';
   static const seriesPath = '/novel/player/video_detail/v1/';
-  static const playbackPath = '/novel/player/multi_video_model/player/v1';
+  static const playbackPath = '/novel/player/multi_video_model/v1/';
   static const legacyPlaybackPath = '/novel/player/video_model/v1/';
   static const userAgent =
       'com.phoenix.read/73932 (Linux; U; Android 14; zh_CN; 23127PN0CC; Build/UKQ1.230804.001; Cronet/TTNetVersion:8d40f833 2026-03-03 QuicVersion:21ac1950 2025-11-18)';

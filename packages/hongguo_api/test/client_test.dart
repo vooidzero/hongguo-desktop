@@ -117,8 +117,10 @@ void main() {
   test(
     'V5 signs gzip bytes, keeps ticket slot, and has no added ts parameter',
     () async {
+      expect(Protocol.playbackPath, '/novel/player/multi_video_model/v1/');
       final playback = await client.resolvePlayback('7100000000000201');
       expect(playback.streams.length, 2);
+      expect(transport.calls, 1);
       expect(transport.lastHeaders!['Content-Encoding'], 'gzip');
       final query = Uri.splitQueryString(transport.lastQuery!);
       expect(query.containsKey('ts'), isFalse);
@@ -168,7 +170,7 @@ void main() {
       final result = await client.resolvePlayback('7100000000000201');
       expect(result.streams.length, 2);
       expect(transport.calls, 2);
-      expect(transport.lastHeaders!.containsKey('x-medusa'), isFalse);
+      expect(transport.lastHeaders!['x-medusa'], isNotEmpty);
       expect(transport.lastHeaders!.containsKey('Content-Encoding'), isFalse);
       expect(
         base64.decode(transport.lastHeaders!['x-argus']!).length,

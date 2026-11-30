@@ -131,7 +131,8 @@ class HongguoClient {
     };
     if (legacy) {
       final timestamp = int.parse(headers['x-khronos']!);
-      headers.remove('x-medusa');
+      // Upstream PR #25 reports that the legacy route now requires Medusa.
+      // Keep the same device-shaped signature (status 369) as catalog requests.
       headers['x-argus'] = argus(
         signed.query,
         body,

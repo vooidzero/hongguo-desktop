@@ -194,6 +194,8 @@ void main() {
     test('search returns only series cards and removes duplicates', () {
       final data = document('search-response');
       final tab = data['search_tabs'][0];
+      tab['data'][0]['video_data'][0]['video_detail']['series_cover'] =
+          'https://media.invalid/cover.jpg';
       tab['data'].add(tab['data'][0]);
       tab['data'].add({
         'video_data': [
@@ -203,6 +205,10 @@ void main() {
       final page = parseSearch(encoded(data));
       expect(page.items.single.id, '7100000000000101');
       expect(page.items.single.episodeCount, 2);
+      expect(
+        page.items.single.coverUrl.toString(),
+        'https://media.invalid/cover.jpg',
+      );
       expect(page.hasMore, isFalse);
     });
     test(

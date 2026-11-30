@@ -10,7 +10,7 @@ Future<void> main(List<String> args) async {
     exitCode = 64;
     return;
   }
-  final transport = HttpApiTransport();
+  final transport = _ProbeTransport();
   var stage = 'search';
   try {
     final client = HongguoClient(
@@ -66,4 +66,38 @@ Future<void> main(List<String> args) async {
   } finally {
     transport.close();
   }
+}
+
+/// Log route outcomes only: never query strings, headers or response payloads.
+class _ProbeTransport implements ApiTransport {
+  final _inner = HttpApiTransport();
+
+  @override
+  Future<ApiResponse> send(
+    String method,
+    Uri uri, {
+    Map<String, String> headers = const {},
+    List<int>? body,
+  }) async {
+    final response = await _inner.send(
+      method,
+      uri,
+      headers: headers,
+      body: body,
+    );
+    if (uri.path == Protocol.playbackPath ||
+        uri.path == Protocol.legacyPlaybackPath) {
+      stdout.writeln(
+        jsonEncode({
+          'stage': 'playback-request',
+          'route': uri.path == Protocol.playbackPath ? 'v5' : 'legacy',
+          'status': response.statusCode,
+          'bytes': response.body.length,
+        }),
+      );
+    }
+    return response;
+  }
+
+  void close() => _inner.close();
 }
