@@ -262,6 +262,7 @@ class _DetailPageState extends State<DetailPage> {
                     child: detail.episodes.isEmpty
                         ? const Center(child: Text('本季暂无分集'))
                         : EpisodeGrid(
+                            compact: true,
                             key: ValueKey(summary.id),
                             episodes: detail.episodes,
                             currentId: lastId,
