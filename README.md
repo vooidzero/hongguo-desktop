@@ -38,6 +38,8 @@
 
 ## 本地开发
 
+首次安装工具链、恢复源码、固定 Flutter、测试、Windows x64 / macOS arm64 构建与排错，见 **[从零搭建开发环境与构建应用](docs/development-build.md)**。
+
 Flutter SDK 放在 `.tools/flutter`，不提交到 Git。Windows 使用 `scripts/flutter.ps1` 调用本地 SDK。
 当前锁定 Flutter 3.50.1（Dart 3.14.0），版本记录在 `.flutter-version`；依赖锁文件提交到 Git。
 macOS 使用相同稳定版本的 Flutter SDK 与 Xcode；必须在 macOS 环境构建和验证。
