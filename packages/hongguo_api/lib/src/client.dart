@@ -102,6 +102,21 @@ class HongguoClient {
     return parsePlayback(response.body, episodeId);
   }
 
+  Future<List<Season>> getSeasons(String seriesId) async {
+    seriesBody(seriesId); // Same ID validation as detail requests.
+    final profile = await session.ensureRegistered();
+    final response = await _send(profile, '/reading/bookapi/plan/v1/', [
+      ...deviceQuery(profile),
+      ('book_id', seriesId),
+      ('from', 'single_col_same_ip_series'),
+      ('scene', '10'),
+      ('session_uuid', profile.requestId),
+      ('user_is_login', '0'),
+      ('filter_ids', seriesId),
+    ]);
+    return parseSeasons(response.body);
+  }
+
   Future<ApiResponse> _send(
     DeviceProfile p,
     String path,

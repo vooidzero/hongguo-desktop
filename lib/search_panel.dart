@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongguo_api/hongguo_api.dart';
 import 'catalog_service.dart';
-import 'player_page.dart';
+import 'detail_page.dart';
 
 class SearchPanel extends StatefulWidget {
   const SearchPanel({super.key, required this.comic});
@@ -83,14 +83,14 @@ class _SearchPanelState extends State<SearchPanel> {
       final client = await service.client;
       final detail = await client.getSeries(item.id);
       if (!mounted) return;
-      if (!detail.episodes.any((e) => !e.disabled)) {
-        setState(() => error = '这季暂时没有可播放的分集。');
-        return;
-      }
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              PlayerPage(detail: detail, resolve: client.resolvePlayback),
+          builder: (_) => DetailPage(
+            initial: detail,
+            loadSeries: client.getSeries,
+            loadSeasons: client.getSeasons,
+            resolve: client.resolvePlayback,
+          ),
         ),
       );
     } catch (e) {
@@ -139,7 +139,7 @@ class _SearchPanelState extends State<SearchPanel> {
             subtitle: Text(
               item.episodeCount > 0 ? '共 ${item.episodeCount} 集' : '查看分集',
             ),
-            trailing: const Icon(Icons.play_circle_outline),
+            trailing: const Icon(Icons.chevron_right),
             onTap: busy ? null : () => open(item),
           ),
         ),

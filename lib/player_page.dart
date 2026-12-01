@@ -8,7 +8,17 @@ import 'episode_grid.dart';
 import 'playback_shortcuts.dart';
 
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({super.key, required this.detail, required this.resolve});
+  const PlayerPage({
+    super.key,
+    required this.detail,
+    required this.resolve,
+    this.initialEpisodeId,
+    this.onStarted,
+    this.playedEpisodes = const {},
+  });
+  final String? initialEpisodeId;
+  final ValueChanged<Episode>? onStarted;
+  final Set<String> playedEpisodes;
   final SeriesDetail detail;
   final Future<Playback> Function(String) resolve;
   @override
@@ -22,15 +32,27 @@ class _PlayerPageState extends State<PlayerPage> {
   final subscriptions = <StreamSubscription<dynamic>>[];
 
   double? dragging;
+  String? lastStarted;
   @override
   void initState() {
     super.initState();
     engine = NativePlayback();
     video = VideoController(engine.player);
     session = PlaybackSession(engine, widget.resolve)..addListener(_refresh);
+    session.played.addAll(widget.playedEpisodes);
     subscriptions.add(
       engine.player.stream.position.listen((_) {
         session.markStarted();
+        final episode = session.episode;
+        if (!session.busy &&
+            episode != null &&
+            session.selected != null &&
+            engine.playing &&
+            engine.position > Duration.zero &&
+            lastStarted != episode.id) {
+          lastStarted = episode.id;
+          widget.onStarted?.call(episode);
+        }
         _refresh();
       }),
     );
@@ -48,7 +70,9 @@ class _PlayerPageState extends State<PlayerPage> {
     );
     final available = widget.detail.episodes.where((e) => !e.disabled);
     if (available.isNotEmpty) {
-      final first = available.first;
+      final first =
+          available.where((e) => e.id == widget.initialEpisodeId).firstOrNull ??
+          available.first;
 
       unawaited(session.selectEpisode(first));
     }

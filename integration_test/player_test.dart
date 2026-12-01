@@ -27,6 +27,8 @@ void main() {
       'real search results',
     );
     await tester.tap(find.byType(ListTile).first);
+    await until(() => find.text('开始播放').evaluate().isNotEmpty, 'detail route');
+    await tester.tap(find.text('开始播放'));
     await until(() => find.byType(Video).evaluate().isNotEmpty, 'player route');
     final video = tester.widget<Video>(find.byType(Video));
     final player = video.controller.player;
@@ -78,6 +80,9 @@ void main() {
         'search=true\nrendered=true\npause=true\nrate=1.5\nquality=720p\nepisode=2\n',
       );
     }
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('剧集详情'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsWidgets);

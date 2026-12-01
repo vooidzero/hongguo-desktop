@@ -36,6 +36,32 @@ Future<void> main(List<String> args) async {
         'season': detail.seasonIndex,
       }),
     );
+    stage = 'seasons';
+    final seasons = await client.getSeasons(detail.summary.id);
+    stdout.writeln(
+      jsonEncode({
+        'stage': stage,
+        'seasons': [
+          for (final season in seasons)
+            {
+              'index': season.index,
+              'title': season.title,
+              'episodes': season.episodeCount,
+            },
+        ],
+      }),
+    );
+    if (seasons.length > 1) {
+      final other = seasons.firstWhere((s) => s.seriesId != detail.summary.id);
+      final otherDetail = await client.getSeries(other.seriesId);
+      stdout.writeln(
+        jsonEncode({
+          'stage': 'other-season-detail',
+          'season': otherDetail.seasonIndex,
+          'episodes': otherDetail.episodes.length,
+        }),
+      );
+    }
     if (args.length == 3 && args[2] == '--playback') {
       stage = 'playback';
       final episode = detail.episodes.firstWhere((e) => !e.disabled);

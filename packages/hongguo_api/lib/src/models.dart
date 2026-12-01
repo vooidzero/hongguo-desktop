@@ -37,6 +37,17 @@ class Episode {
   final bool disabled, vertical;
 }
 
+class Season {
+  const Season({
+    required this.seriesId,
+    required this.index,
+    required this.title,
+    required this.episodeCount,
+  });
+  final String seriesId, title;
+  final int index, episodeCount;
+}
+
 class SeriesDetail {
   SeriesDetail({
     required this.summary,

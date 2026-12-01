@@ -101,6 +101,31 @@ SearchPage parseSearch(List<int> bytes, {int currentOffset = 0}) {
   throw const ApiException(ApiErrorKind.invalidResponse);
 }
 
+List<Season> parseSeasons(List<int> bytes) {
+  final root = _envelope(bytes);
+  if (root['data'] is! List) {
+    throw const ApiException(ApiErrorKind.invalidResponse);
+  }
+  final seasons = <String, Season>{};
+  for (final cell in _list(root['data']).map(_object)) {
+    if (_int(cell['show_type']) != 547) continue;
+    for (final row in _list(cell['video_data']).map(_object)) {
+      final id = _first([row['series_id_str'], row['series_id']]);
+      if (id.isEmpty) continue;
+      seasons.putIfAbsent(
+        id,
+        () => Season(
+          seriesId: id,
+          index: _int(row['season_index']),
+          title: _text(row['title']),
+          episodeCount: _int(row['episode_cnt']),
+        ),
+      );
+    }
+  }
+  return seasons.values.toList()..sort((a, b) => a.index.compareTo(b.index));
+}
+
 SeriesDetail parseSeries(List<int> bytes) {
   final value = _object(_object(_envelope(bytes)['data'])['video_data']);
   var summary = _summary(value);
