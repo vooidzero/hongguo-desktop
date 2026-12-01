@@ -38,7 +38,7 @@ void main() {
     await video.controller.waitUntilFirstFrameRendered.timeout(
       const Duration(seconds: 20),
     );
-    await tester.tap(find.byTooltip('暂停'));
+    await tester.tap(find.byTooltip('暂停（空格）'));
     await until(() => !player.state.playing, 'pause');
     final before = player.state.position;
     await tester.tap(find.text('1.0x 倍速'));
@@ -58,7 +58,7 @@ void main() {
       'quality resume',
     );
     expect(player.state.playing, isFalse);
-    await tester.tap(find.byTooltip('播放'));
+    await tester.tap(find.byTooltip('播放（空格）'));
     await until(
       () => player.state.position > before + const Duration(seconds: 1),
       'resume after quality switch',

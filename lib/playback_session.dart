@@ -28,8 +28,10 @@ class PlaybackSession extends ChangeNotifier {
   double rate = 1;
   final played = <String>{};
   Future<void>? _operation;
+  bool _started = false;
 
   Future<void> selectEpisode(Episode value) => _run(() async {
+    _started = false;
     await engine.stop();
     episode = value;
     selected = null;
@@ -79,9 +81,25 @@ class PlaybackSession extends ChangeNotifier {
         episode != null &&
         selected != null &&
         engine.playing &&
-        engine.position > Duration.zero &&
-        played.add(episode!.id)) {
-      _notify();
+        engine.position > Duration.zero) {
+      _started = true;
+      if (played.add(episode!.id)) _notify();
+    }
+  }
+
+  /// Only a started, successfully opened episode may advance on native EOF.
+  Future<void> completeEpisode(List<Episode> episodes) async {
+    if (_closed || busy || !_started || selected == null || error != null) {
+      return;
+    }
+    _started = false;
+    final index = episodes.indexWhere((value) => value.id == episode?.id);
+    if (index < 0) return;
+    for (final next in episodes.skip(index + 1)) {
+      if (!next.disabled) {
+        await selectEpisode(next);
+        return;
+      }
     }
   }
 

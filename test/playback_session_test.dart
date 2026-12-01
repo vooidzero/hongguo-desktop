@@ -39,12 +39,12 @@ class FakeEngine implements PlaybackEngine {
   }
 }
 
-Episode episode(int n) => Episode(
+Episode episode(int n, {bool disabled = false}) => Episode(
   id: '$n',
   number: n,
   title: '$n',
   duration: const Duration(minutes: 2),
-  disabled: false,
+  disabled: disabled,
   vertical: false,
 );
 Playback playback(String id) => Playback(
@@ -70,6 +70,62 @@ Playback playback(String id) => Playback(
   ],
 );
 void main() {
+  test(
+    'EOF advances once, skips disabled episodes and stops at season end',
+    () async {
+      final engine = FakeEngine();
+      final session = PlaybackSession(engine, (id) async => playback(id));
+      final episodes = [episode(1), episode(2, disabled: true), episode(3)];
+      await session.selectEpisode(episodes.first);
+      await session.changeRate(1.5);
+      await session.completeEpisode(episodes);
+      expect(session.episode?.id, '1');
+      engine.position = const Duration(seconds: 1);
+      session.markStarted();
+      await Future.wait([
+        session.completeEpisode(episodes),
+        session.completeEpisode(episodes),
+      ]);
+      expect(session.episode?.id, '3');
+      expect(engine.opened.length, 2);
+      expect(engine.opened.last, ('1080p', Duration.zero, true));
+      expect(engine.rate, 1.5);
+      await session.completeEpisode(episodes);
+      expect(engine.opened.length, 2);
+      engine.position = const Duration(seconds: 1);
+      session.markStarted();
+      await session.completeEpisode(episodes);
+      expect(engine.opened.length, 2);
+      await session.close();
+      await session.completeEpisode(episodes);
+      expect(engine.opened.length, 2);
+    },
+  );
+  test(
+    'failed automatic next episode stays retryable without skipping ahead',
+    () async {
+      final engine = FakeEngine();
+      var fail = true;
+      final session = PlaybackSession(engine, (id) async {
+        if (id == '2' && fail) throw const ApiException(ApiErrorKind.timeout);
+        return playback(id);
+      });
+      final episodes = [episode(1), episode(2), episode(3)];
+      await session.selectEpisode(episodes.first);
+      engine.position = const Duration(seconds: 1);
+      session.markStarted();
+      await session.completeEpisode(episodes);
+      expect(session.episode?.id, '2');
+      expect(session.error, isNotNull);
+      await session.completeEpisode(episodes);
+      expect(session.episode?.id, '2');
+      fail = false;
+      await session.selectEpisode(session.episode!);
+      expect(session.error, isNull);
+      expect(engine.opened.length, 2);
+      await session.close();
+    },
+  );
   test(
     'quality keeps position and pause; episodes restart and keep rate',
     () async {

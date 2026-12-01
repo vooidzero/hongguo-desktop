@@ -5,6 +5,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'native_playback.dart';
 import 'playback_session.dart';
 import 'episode_grid.dart';
+import 'playback_shortcuts.dart';
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key, required this.detail, required this.resolve});
@@ -35,6 +36,13 @@ class _PlayerPageState extends State<PlayerPage> {
     );
     subscriptions.add(engine.player.stream.playing.listen((_) => _refresh()));
     subscriptions.add(engine.player.stream.buffering.listen((_) => _refresh()));
+    subscriptions.add(
+      engine.player.stream.completed.listen((completed) {
+        if (completed) {
+          unawaited(session.completeEpisode(widget.detail.episodes));
+        }
+      }),
+    );
     subscriptions.add(
       engine.player.stream.error.listen((_) => session.reportDecoderError()),
     );
@@ -161,7 +169,7 @@ class _PlayerPageState extends State<PlayerPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               IconButton(
-                tooltip: state.playing ? '暂停' : '播放',
+                tooltip: state.playing ? '暂停（空格）' : '播放（空格）',
                 onPressed: enabled
                     ? () => _command(engine.player.playOrPause)
                     : null,
@@ -262,61 +270,66 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        session.episode == null ? '播放' : '第 ${session.episode!.number} 集',
+  Widget build(BuildContext context) => PlaybackShortcuts(
+    onToggle: !session.busy && session.selected != null
+        ? () => unawaited(_command(engine.player.playOrPause))
+        : null,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(
+          session.episode == null ? '播放' : '第 ${session.episode!.number} 集',
+        ),
+        actions: [
+          if (session.busy || engine.player.state.buffering)
+            const Padding(
+              padding: EdgeInsets.all(18),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+        ],
       ),
-      actions: [
-        if (session.busy || engine.player.state.buffering)
-          const Padding(
-            padding: EdgeInsets.all(18),
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+      body: Row(
+        children: [
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(
+                  child: ColoredBox(
+                    color: Colors.black,
+                    child: Video(
+                      controller: video,
+                      controls: NoVideoControls,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+                if (session.error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(child: Text(session.error!)),
+                        TextButton(
+                          onPressed: session.busy || session.episode == null
+                              ? null
+                              : () => session.selectEpisode(session.episode!),
+                          child: const Text('重试'),
+                        ),
+                      ],
+                    ),
+                  ),
+                _controls(),
+              ],
             ),
           ),
-      ],
-    ),
-    body: Row(
-      children: [
-        Expanded(
-          child: Column(
-            children: [
-              Expanded(
-                child: ColoredBox(
-                  color: Colors.black,
-                  child: Video(
-                    controller: video,
-                    controls: NoVideoControls,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-              if (session.error != null)
-                Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(child: Text(session.error!)),
-                      TextButton(
-                        onPressed: session.busy || session.episode == null
-                            ? null
-                            : () => session.selectEpisode(session.episode!),
-                        child: const Text('重试'),
-                      ),
-                    ],
-                  ),
-                ),
-              _controls(),
-            ],
-          ),
-        ),
-        const VerticalDivider(width: 1),
-        SizedBox(width: 340, child: _episodes()),
-      ],
+          const VerticalDivider(width: 1),
+          SizedBox(width: 340, child: _episodes()),
+        ],
+      ),
     ),
   );
 }
