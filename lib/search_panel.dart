@@ -3,9 +3,11 @@ import 'package:hongguo_api/hongguo_api.dart';
 import 'catalog_service.dart';
 import 'detail_page.dart';
 import 'cover_image.dart';
+import 'library_store.dart';
 
 class SearchPanel extends StatefulWidget {
-  const SearchPanel({super.key, required this.comic});
+  const SearchPanel({super.key, required this.comic, this.library});
+  final LibraryStore? library;
   final bool comic;
   @override
   State<SearchPanel> createState() => _SearchPanelState();
@@ -87,6 +89,7 @@ class _SearchPanelState extends State<SearchPanel> {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => DetailPage(
+            library: widget.library,
             initial: detail,
             loadSeries: client.getSeries,
             loadSeasons: client.getSeasons,

@@ -6,6 +6,7 @@ import 'native_playback.dart';
 import 'playback_session.dart';
 import 'episode_grid.dart';
 import 'playback_shortcuts.dart';
+import 'library_store.dart';
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({
@@ -14,9 +15,11 @@ class PlayerPage extends StatefulWidget {
     required this.resolve,
     this.initialEpisodeId,
     this.onStarted,
+    this.library,
     this.playedEpisodes = const {},
   });
   final String? initialEpisodeId;
+  final LibraryStore? library;
   final ValueChanged<Episode>? onStarted;
   final Set<String> playedEpisodes;
   final SeriesDetail detail;
@@ -39,7 +42,11 @@ class _PlayerPageState extends State<PlayerPage> {
     engine = NativePlayback();
     video = VideoController(engine.player);
     session = PlaybackSession(engine, widget.resolve)..addListener(_refresh);
+    widget.library?.addListener(_refresh);
     session.played.addAll(widget.playedEpisodes);
+    session.played.addAll(
+      widget.library?.record(widget.detail.summary.id)?.played ?? {},
+    );
     subscriptions.add(
       engine.player.stream.position.listen((_) {
         session.markStarted();
@@ -51,6 +58,10 @@ class _PlayerPageState extends State<PlayerPage> {
             engine.position > Duration.zero &&
             lastStarted != episode.id) {
           lastStarted = episode.id;
+          final library = widget.library;
+          if (library != null) {
+            unawaited(library.markPlayed(widget.detail, episode));
+          }
           widget.onStarted?.call(episode);
         }
         _refresh();
@@ -85,6 +96,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void dispose() {
     session.removeListener(_refresh);
+    widget.library?.removeListener(_refresh);
     for (final subscription in subscriptions) {
       unawaited(subscription.cancel());
     }
@@ -304,6 +316,24 @@ class _PlayerPageState extends State<PlayerPage> {
           session.episode == null ? '播放' : '第 ${session.episode!.number} 集',
         ),
         actions: [
+          if (widget.library != null)
+            TextButton.icon(
+              onPressed: widget.library!.ready
+                  ? () => widget.library!.toggleFavorite(widget.detail)
+                  : null,
+              icon: Icon(
+                widget.library!.record(widget.detail.summary.id)?.favoriteAt !=
+                        null
+                    ? Icons.bookmark
+                    : Icons.bookmark_outline,
+              ),
+              label: Text(
+                widget.library!.record(widget.detail.summary.id)?.favoriteAt !=
+                        null
+                    ? '取消收藏'
+                    : '收藏本季',
+              ),
+            ),
           if (session.busy || engine.player.state.buffering)
             const Padding(
               padding: EdgeInsets.all(18),

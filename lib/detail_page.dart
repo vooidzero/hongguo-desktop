@@ -5,6 +5,7 @@ import 'catalog_service.dart';
 import 'episode_grid.dart';
 import 'player_page.dart';
 import 'cover_image.dart';
+import 'library_store.dart';
 
 class DetailPage extends StatefulWidget {
   const DetailPage({
@@ -13,8 +14,10 @@ class DetailPage extends StatefulWidget {
     required this.loadSeries,
     required this.loadSeasons,
     required this.resolve,
+    this.library,
   });
   final SeriesDetail initial;
+  final LibraryStore? library;
   final Future<SeriesDetail> Function(String) loadSeries;
   final Future<List<Season>> Function(String) loadSeasons;
   final Future<Playback> Function(String) resolve;
@@ -35,7 +38,18 @@ class _DetailPageState extends State<DetailPage> {
   void initState() {
     super.initState();
     cache[detail.summary.id] = detail;
+    widget.library?.addListener(_refresh);
     unawaited(_loadSeasons());
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.library?.removeListener(_refresh);
+    super.dispose();
   }
 
   Future<void> _loadSeasons() async {
@@ -92,6 +106,7 @@ class _DetailPageState extends State<DetailPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PlayerPage(
+          library: widget.library,
           detail: detail,
           resolve: widget.resolve,
           initialEpisodeId: episode.id,
@@ -112,7 +127,8 @@ class _DetailPageState extends State<DetailPage> {
   Widget build(BuildContext context) {
     final summary = detail.summary;
     final available = detail.episodes.where((e) => !e.disabled);
-    final lastId = recent[summary.id];
+    final saved = widget.library?.record(summary.id);
+    final lastId = saved?.lastId ?? recent[summary.id];
     final target =
         available.where((e) => e.id == lastId).firstOrNull ??
         available.firstOrNull;
@@ -120,6 +136,18 @@ class _DetailPageState extends State<DetailPage> {
       appBar: AppBar(
         title: const Text('剧集详情'),
         actions: [
+          if (widget.library != null)
+            TextButton.icon(
+              onPressed: switching || !widget.library!.ready
+                  ? null
+                  : () => widget.library!.toggleFavorite(detail),
+              icon: Icon(
+                saved?.favoriteAt != null
+                    ? Icons.bookmark
+                    : Icons.bookmark_outline,
+              ),
+              label: Text(saved?.favoriteAt != null ? '取消收藏' : '收藏本季'),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 24),
             child: FilledButton.icon(
@@ -267,7 +295,7 @@ class _DetailPageState extends State<DetailPage> {
                             key: ValueKey(summary.id),
                             episodes: detail.episodes,
                             currentId: lastId,
-                            played: played,
+                            played: {...played, ...?saved?.played},
                             busy: switching,
                             onSelected: _play,
                           ),

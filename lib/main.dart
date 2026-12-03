@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 import 'search_panel.dart';
+import 'library_store.dart';
+import 'library_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -10,7 +12,8 @@ void main() {
 }
 
 class HongguoApp extends StatelessWidget {
-  const HongguoApp({super.key});
+  const HongguoApp({super.key, this.library});
+  final LibraryStore? library;
 
   @override
   Widget build(BuildContext context) {
@@ -46,13 +49,14 @@ class HongguoApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const DesktopShell(),
+      home: DesktopShell(library: library),
     );
   }
 }
 
 class DesktopShell extends StatefulWidget {
-  const DesktopShell({super.key});
+  const DesktopShell({super.key, this.library});
+  final LibraryStore? library;
 
   @override
   State<DesktopShell> createState() => _DesktopShellState();
@@ -61,6 +65,24 @@ class DesktopShell extends StatefulWidget {
 class _DesktopShellState extends State<DesktopShell> {
   int _destination = 0;
   bool _comic = true;
+  late final library = widget.library ?? LibraryStore();
+  @override
+  void initState() {
+    super.initState();
+    library.addListener(_refresh);
+    if (!library.ready) library.load();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    library.removeListener(_refresh);
+    if (widget.library == null) library.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +131,16 @@ class _DesktopShellState extends State<DesktopShell> {
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 32),
+                  if (library.error != null)
+                    Row(
+                      children: [
+                        Expanded(child: Text(library.error!)),
+                        TextButton(
+                          onPressed: library.retrySave,
+                          child: const Text('重试保存/读取'),
+                        ),
+                      ],
+                    ),
                   if (_destination == 0) ...[
                     Align(
                       alignment: Alignment.centerLeft,
@@ -123,63 +155,24 @@ class _DesktopShellState extends State<DesktopShell> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SearchPanel(comic: _comic),
+                    SearchPanel(comic: _comic, library: library),
                     const SizedBox(height: 36),
-                    const _EmptySection(
-                      title: '最近观看',
-                      description: '观看后，可从这里打开该季最近播放的分集。',
-                      icon: Icons.history,
+                    LibrarySection(
+                      library: library,
+                      favorites: false,
+                      limit: 6,
                     ),
                     const SizedBox(height: 24),
-                    const _EmptySection(
-                      title: '我的收藏',
-                      description: '收藏的短剧分季将在这里展示，并显示观看到第几集。',
-                      icon: Icons.bookmark_outline,
-                    ),
+                    LibrarySection(library: library, favorites: true, limit: 6),
                   ] else
-                    _EmptySection(
-                      title: _destination == 1 ? '暂无收藏' : '暂无观看记录',
-                      description: _destination == 1
-                          ? '收藏的短剧分季将在这里展示，并显示观看到第几集。'
-                          : '观看后，可从这里打开该季最近播放的分集。',
-                      icon: _destination == 1
-                          ? Icons.bookmark_outline
-                          : Icons.history,
+                    LibrarySection(
+                      key: ValueKey(_destination),
+                      library: library,
+                      favorites: _destination == 1,
                     ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptySection extends StatelessWidget {
-  const _EmptySection({
-    required this.title,
-    required this.description,
-    required this.icon,
-  });
-
-  final String title;
-  final String description;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 24),
-            Icon(icon, size: 32),
-            const SizedBox(height: 12),
-            Text(description),
           ],
         ),
       ),

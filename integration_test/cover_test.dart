@@ -31,7 +31,7 @@ void main() {
     );
     await until(hasCover, 'decoded search cover');
     await tester.tap(find.byType(ListTile).first);
-    await until(() => find.text('开始播放').evaluate().isNotEmpty, 'detail page');
+    await until(() => find.text('剧集详情').evaluate().isNotEmpty, 'detail page');
     await until(hasCover, 'decoded detail cover');
   });
 }

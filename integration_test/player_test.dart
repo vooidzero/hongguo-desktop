@@ -5,12 +5,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:hongguo_desktop/main.dart';
+import 'package:hongguo_desktop/library_store.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   testWidgets('live search and encrypted playback controls', (tester) async {
     MediaKit.ensureInitialized();
-    await tester.pumpWidget(const HongguoApp());
+    final directory = await Directory.systemTemp.createTemp(
+      'hongguo-playback-library-',
+    );
+    final library = LibraryStore(file: File('${directory.path}/library.json'));
+    await library.load();
+    addTearDown(() async {
+      await library.retrySave();
+      library.dispose();
+      await directory.delete(recursive: true);
+    });
+    await tester.pumpWidget(HongguoApp(library: library));
     Future<void> until(bool Function() check, String reason) async {
       final deadline = DateTime.now().add(const Duration(seconds: 60));
       while (!check() && DateTime.now().isBefore(deadline)) {
@@ -34,6 +45,9 @@ void main() {
     );
     await tester.tap(find.byType(ListTile).first);
     await until(() => find.text('开始播放').evaluate().isNotEmpty, 'detail route');
+    await tester.tap(find.text('收藏本季'));
+    await until(() => library.favorites.length == 1, 'favorite season');
+    expect(library.history, isEmpty);
     await until(
       () => tester
           .widgetList<RawImage>(find.byType(RawImage))
@@ -98,5 +112,34 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.byType(ListTile), findsWidgets);
+    await library.retrySave();
+    final restored = LibraryStore(file: library.file);
+    await restored.load();
+    expect(restored.favorites.single.lastNumber, 2);
+    expect(restored.history.single.played.length, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(HongguoApp(library: restored));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('历史'));
+    await tester.pumpAndSettle();
+    expect(find.text('2集/${restored.history.single.total}集'), findsOneWidget);
+    await tester.tap(find.text(restored.history.single.title));
+    await until(
+      () => find.byType(Video).evaluate().isNotEmpty,
+      'resume from history card',
+    );
+    final resumed = tester.widget<Video>(find.byType(Video)).controller.player;
+    await until(
+      () =>
+          find.text('第 2 集').evaluate().isNotEmpty &&
+          resumed.state.position.inSeconds >= 1,
+      'restored episode starts',
+    );
+    expect(resumed.state.position.inSeconds, lessThan(10));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await restored.retrySave();
+    await tester.pumpWidget(const SizedBox.shrink());
+    restored.dispose();
   });
 }
