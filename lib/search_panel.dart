@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:hongguo_api/hongguo_api.dart';
 import 'catalog_service.dart';
 import 'detail_page.dart';
+import 'cover_image.dart';
 
 class SearchPanel extends StatefulWidget {
   const SearchPanel({super.key, required this.comic});
@@ -128,8 +129,8 @@ class _SearchPanelState extends State<SearchPanel> {
           child: ListTile(
             leading: item.coverUrl == null
                 ? const Icon(Icons.movie_outlined)
-                : Image.network(
-                    item.coverUrl.toString(),
+                : Image(
+                    image: CoverImage(item.coverUrl!),
                     width: 44,
                     height: 60,
                     fit: BoxFit.cover,

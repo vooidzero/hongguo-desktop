@@ -20,6 +20,10 @@ Windows 应用在 Windows 上构建；macOS 应用在 Mac 上构建，本文不�
 
 首次准备与构建需要网络：Flutter 引擎、pub.dev 依赖、GitHub 上的 libmpv 原生库，以及 macOS 的 CocoaPods / Swift Package Manager 依赖可能分别下载。预留足够空间，Visual Studio / Xcode 通常是占用最大的部分。
 
+封面 HEIC 解码使用系统原生 API：Windows 使用 WIC，macOS 使用 ImageIO。不下载或编译第三方图片解码库。Windows 如果无法显示 HEIC 封面，请确认 Microsoft Store 的 HEIF 图像扩展以及所需的 HEVC 视频扩展已安装，安装后重启客户端；具体取决于系统现有编解码器。macOS 使用系统自带的 HEIC 支持，无需安装扩展。参见 [Microsoft WIC HEIF 文档](https://learn.microsoft.com/en-us/windows/win32/wic/heif-codec)。
+
+真实封面验证：Windows 执行 `./scripts/flutter.ps1 test integration_test/cover_test.dart -d windows`；macOS 执行 `flutter test integration_test/cover_test.dart -d macos`。该测试需要网络，检查搜索及详情页实际解码后的图像，不依赖视频播放成功。
+
 ## 2. 获取本客户端源码
 
 本仓库当前没有配置远程地址，不应把上游 `openhongguo` 当成本客户端源码。获取方式任选一种：

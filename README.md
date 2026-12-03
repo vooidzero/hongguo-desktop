@@ -146,4 +146,11 @@ Windows 构建输出为 `build/windows/x64/runner/Release/`，运行或分发时
 - 返回详情页时保留本次会话的已播放标记和每季最近播放集；这些记录尚未持久化，收藏和历史仍属于下一阶段。
 - 真实接口已验证《聚宝仙盆》18 季列表，以及第二季 111 集详情。macOS 仍需在 Mac 上进行构建和验收。
 - 验证通过：9 项应用测试、40 项协议测试、1 项真实 Windows 桌面集成测试、静态检查及 Windows x64 Release 构建。
+
+## HEIC 封面兼容（2026-12-03）
+
+- 搜索和详情接口会返回 HEIC 封面，HTTP 200 不代表 Flutter 可以直接显示。签名地址不能通过替换 `.heic` 后缀转换格式。
+- 两处封面统一使用保留原始签名地址的图片加载器，通过系统原生 API 解码 HEIC 并转为 PNG，复用 Flutter 图片内存缓存；普通 JPEG/PNG/WebP 仍使用 Flutter 解码。
+- Windows 使用 WIC，macOS 使用 ImageIO，不新增第三方图片解码依赖。Windows 需要系统具备 HEIC 解码能力，缺少时安装 HEIF/HEVC 扩展，见开发构建文档。
+- 本次验证：12 项应用测试、真实搜索及详情封面 Windows 集成测试、Windows x64 Release 构建通过。完整播放回归在等待视频播放进度时超时；macOS 尚未实机验证。
 进度条在启用状态变化时重建，规避 [Flutter #193706](https://github.com/flutter/flutter/issues/193706) 的菜单关闭期间语义树问题。

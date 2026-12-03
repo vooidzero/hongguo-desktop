@@ -26,8 +26,20 @@ void main() {
       () => find.byType(ListTile).evaluate().isNotEmpty,
       'real search results',
     );
+    await until(
+      () => tester
+          .widgetList<RawImage>(find.byType(RawImage))
+          .any((image) => (image.image?.width ?? 0) > 0),
+      'decoded search cover',
+    );
     await tester.tap(find.byType(ListTile).first);
     await until(() => find.text('开始播放').evaluate().isNotEmpty, 'detail route');
+    await until(
+      () => tester
+          .widgetList<RawImage>(find.byType(RawImage))
+          .any((image) => (image.image?.width ?? 0) > 0),
+      'decoded detail cover',
+    );
     await tester.tap(find.text('开始播放'));
     await until(() => find.byType(Video).evaluate().isNotEmpty, 'player route');
     final video = tester.widget<Video>(find.byType(Video));

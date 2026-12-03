@@ -4,6 +4,7 @@ import 'package:hongguo_api/hongguo_api.dart';
 import 'catalog_service.dart';
 import 'episode_grid.dart';
 import 'player_page.dart';
+import 'cover_image.dart';
 
 class DetailPage extends StatefulWidget {
   const DetailPage({
@@ -154,8 +155,8 @@ class _DetailPageState extends State<DetailPage> {
                                 color: Color(0xFFE6F2EE),
                                 child: Icon(Icons.movie_outlined, size: 60),
                               )
-                            : Image.network(
-                                summary.coverUrl.toString(),
+                            : Image(
+                                image: CoverImage(summary.coverUrl!),
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
                                     const Icon(Icons.movie_outlined, size: 60),
