@@ -126,9 +126,12 @@ List<int> _emulatorBlock(String deviceId, SigningEnvironment env) {
   return out;
 }
 
+// 2026-12-03: upstream issue #27 reports empty playback responses with the
+// old device flags 04 05. Keep Medusa's message/envelope and Gorgon in sync.
+// https://github.com/beilunyang/openhongguo/issues/27
 List<int> medusaFlags(String query) =>
     Uri.splitQueryString(query)['device_type']?.isNotEmpty == true
-    ? [4, 5, 0, 0, 0, 0, 0, 0]
+    ? [0, 0, 0, 0, 0, 0, 0, 0]
     : [8, 0, 0, 0, 0, 0, 0, 0];
 
 String medusa(

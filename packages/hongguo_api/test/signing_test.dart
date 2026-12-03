@@ -10,6 +10,11 @@ Iterable<String> vectors(String name) => File(
   'test/fixtures/$name',
 ).readAsLinesSync().where((l) => l.isNotEmpty && !l.startsWith('#'));
 void main() {
+  test('device signature uses the December 2026 flags profile', () {
+    expect(medusaFlags('device_type=23127PN0CC'), List.filled(8, 0));
+    // Historical emulator vectors retain their original flags.
+    expect(medusaFlags('aid=8662'), [8, 0, 0, 0, 0, 0, 0, 0]);
+  });
   test('Gorgon and Helios match all upstream SDK header vectors', () {
     var count = 0;
     for (final line in vectors('headers_v5.tsv')) {

@@ -53,7 +53,7 @@ class _Transport implements ApiTransport {
           body,
           timestamp,
           bytes[2] | bytes[3] << 8,
-          flags: [4, 5, 0, 0, 0, 0, 0, 0],
+          flags: [0, 0, 0, 0, 0, 0, 0, 0],
         ),
         g,
       );

@@ -154,3 +154,8 @@ Windows 构建输出为 `build/windows/x64/runner/Release/`，运行或分发时
 - Windows 使用 WIC，macOS 使用 ImageIO，不新增第三方图片解码依赖。Windows 需要系统具备 HEIC 解码能力，缺少时安装 HEIF/HEVC 扩展，见开发构建文档。
 - 本次验证：12 项应用测试、真实搜索及详情封面 Windows 集成测试、Windows x64 Release 构建通过。完整播放回归在等待视频播放进度时超时；macOS 尚未实机验证。
 进度条在启用状态变化时重建，规避 [Flutter #193706](https://github.com/flutter/flutter/issues/193706) 的菜单关闭期间语义树问题。
+
+## 播放链接恢复（2026-12-03）
+
+- 根据 [openhongguo issue #27](https://github.com/beilunyang/openhongguo/issues/27) 调整设备签名 flags，修复播放接口 HTTP 200 空响应导致取址失败。
+- 同一设备档案验证恢复五档播放链接；41 项协议测试、协议包静态检查及 Windows 真实播放集成测试通过，上一阶段的播放进度超时已不再复现。
