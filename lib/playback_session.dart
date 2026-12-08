@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hongguo_api/hongguo_api.dart';
 import 'catalog_service.dart';
+import 'playback_prefetch.dart';
 
 abstract interface class PlaybackEngine {
   Duration get position;
@@ -17,7 +18,15 @@ abstract interface class PlaybackEngine {
 
 /// Serializes native mutations; pending network results are ignored after close.
 class PlaybackSession extends ChangeNotifier {
-  PlaybackSession(this.engine, this.resolve);
+  PlaybackSession(this.engine, this.resolve, {DateTime Function()? clock})
+    : clock = clock ?? DateTime.now {
+    prefetch = PlaybackPrefetch(resolve, this.clock);
+  }
+  final DateTime Function() clock;
+  late final PlaybackPrefetch prefetch;
+  DateTime? _sampleAt;
+  Duration _samplePosition = Duration.zero, _watched = Duration.zero;
+  bool _prefetchAttempted = false;
   final PlaybackEngine engine;
   final Future<Playback> Function(String) resolve;
   Episode? episode;
@@ -32,14 +41,21 @@ class PlaybackSession extends ChangeNotifier {
 
   Future<void> selectEpisode(Episode value) => _run(() async {
     _started = false;
+    _sampleAt = null;
+    _watched = Duration.zero;
+    _prefetchAttempted = false;
     await engine.stop();
     episode = value;
     selected = null;
     choices = [];
     _notify();
-    final playback = await resolve(value.id);
+    final prefetched = await prefetch.take(value.id);
     if (_closed) return;
-    choices = [for (final stream in playback.streams) ..._supported(stream)];
+    final playback = prefetched == null ? await resolve(value.id) : null;
+    if (_closed) return;
+    choices =
+        prefetched ??
+        [for (final stream in playback!.streams) ..._supported(stream)];
     if (choices.isEmpty) {
       throw const MediaException(MediaFailure.unsupportedFormat);
     }
@@ -85,6 +101,51 @@ class PlaybackSession extends ChangeNotifier {
       _started = true;
       if (played.add(episode!.id)) _notify();
     }
+  }
+
+  /// Called at short intervals. Count advancing playback time, not seek distance,
+  /// pause time, buffering time or time spent resolving/opening media.
+  void observePlayback(
+    List<Episode> episodes,
+    Duration duration, {
+    required bool buffering,
+  }) {
+    final now = clock(), position = engine.position;
+    final previous = _sampleAt;
+    final delta = position - _samplePosition;
+    _sampleAt = now;
+    _samplePosition = position;
+    if (_closed ||
+        busy ||
+        buffering ||
+        !engine.playing ||
+        selected == null ||
+        error != null) {
+      _sampleAt = null;
+      return;
+    }
+    if (previous != null) {
+      final elapsed = now.difference(previous);
+      if (elapsed > Duration.zero &&
+          elapsed <= const Duration(seconds: 1) &&
+          delta > Duration.zero &&
+          delta.inMilliseconds <= elapsed.inMilliseconds * rate + 1000) {
+        _watched += elapsed;
+      }
+    }
+    if (_prefetchAttempted ||
+        _watched < const Duration(seconds: 5) ||
+        duration <= Duration.zero ||
+        position >= duration ||
+        (duration - position).inMilliseconds / rate > 60000) {
+      return;
+    }
+    final index = episodes.indexWhere((e) => e.id == episode?.id);
+    if (index < 0) return;
+    final next = episodes.skip(index + 1).where((e) => !e.disabled).firstOrNull;
+    if (next == null) return;
+    _prefetchAttempted = true;
+    prefetch.start(next.id);
   }
 
   /// Only a started, successfully opened episode may advance on native EOF.
@@ -136,6 +197,7 @@ class PlaybackSession extends ChangeNotifier {
   Future<void> close() async {
     if (_closed) return;
     _closed = true;
+    prefetch.discard();
     // Stop immediately, then wait for any in-flight mutation before disposal.
     try {
       await engine.stop();

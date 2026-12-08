@@ -36,12 +36,20 @@ class _PlayerPageState extends State<PlayerPage> {
 
   double? dragging;
   String? lastStarted;
+  Timer? prefetchTimer;
   @override
   void initState() {
     super.initState();
     engine = NativePlayback();
     video = VideoController(engine.player);
     session = PlaybackSession(engine, widget.resolve)..addListener(_refresh);
+    prefetchTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      session.observePlayback(
+        widget.detail.episodes,
+        engine.player.state.duration,
+        buffering: engine.player.state.buffering,
+      );
+    });
     widget.library?.addListener(_refresh);
     session.played.addAll(widget.playedEpisodes);
     session.played.addAll(
@@ -95,6 +103,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   void dispose() {
+    prefetchTimer?.cancel();
     session.removeListener(_refresh);
     widget.library?.removeListener(_refresh);
     for (final subscription in subscriptions) {
