@@ -117,6 +117,41 @@ class HongguoClient {
     return parseSeasons(response.body);
   }
 
+  Future<CommentPage> getComments(
+    String seriesId,
+    String episodeId, {
+    String cursor = '0',
+  }) async {
+    seriesBody(seriesId);
+    playbackBody(episodeId);
+    if (cursor.length > 4000) throw ArgumentError('Invalid comment cursor');
+    final profile = await session.ensureRegistered();
+    final response = await _send(
+      profile,
+      '/novel/commentapi/comment/list/$episodeId/v1/',
+      [
+        ...deviceQuery(profile),
+        ('comment_source', '4'),
+        ('server_channel', '18'),
+        ('group_id', episodeId),
+        ('group_type', '30'),
+        ('comment_type', '4'),
+        ('sort', '1'),
+        ('need_count', 'true'),
+        ('book_id', seriesId),
+        ('req_type', '0'),
+        (
+          'business_param',
+          jsonEncode({'need_count': true, 'book_id': seriesId, 'req_type': 0}),
+        ),
+        ('count', '20'),
+        ('cursor', cursor),
+        ('compliance_status', '0'),
+      ],
+    );
+    return parseComments(response.body, currentCursor: cursor);
+  }
+
   Future<ApiResponse> _send(
     DeviceProfile p,
     String path,

@@ -4,7 +4,9 @@ import 'package:hongguo_api/hongguo_api.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'native_playback.dart';
 import 'playback_session.dart';
-import 'episode_grid.dart';
+import 'player_sidebar.dart';
+import 'comments_panel.dart';
+import 'catalog_service.dart';
 import 'playback_shortcuts.dart';
 import 'library_store.dart';
 
@@ -16,10 +18,12 @@ class PlayerPage extends StatefulWidget {
     this.initialEpisodeId,
     this.onStarted,
     this.library,
+    this.loadComments,
     this.playedEpisodes = const {},
   });
   final String? initialEpisodeId;
   final LibraryStore? library;
+  final CommentLoader? loadComments;
   final ValueChanged<Episode>? onStarted;
   final Set<String> playedEpisodes;
   final SeriesDetail detail;
@@ -34,6 +38,7 @@ class _PlayerPageState extends State<PlayerPage> {
   late final VideoController video;
   final subscriptions = <StreamSubscription<dynamic>>[];
 
+  final commentService = CatalogService();
   double? dragging;
   String? lastStarted;
   Timer? prefetchTimer;
@@ -104,6 +109,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void dispose() {
     prefetchTimer?.cancel();
+    commentService.close();
     session.removeListener(_refresh);
     widget.library?.removeListener(_refresh);
     for (final subscription in subscriptions) {
@@ -273,47 +279,6 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
-  Widget _episodes() {
-    final all = widget.detail.episodes;
-
-    return Container(
-      color: Theme.of(context).colorScheme.surface,
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.detail.summary.title,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '第 ${widget.detail.seasonIndex > 0 ? widget.detail.seasonIndex : 1} 季 · 共 ${all.length} 集',
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            '选集',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          const Text('浅色：已播放 · 青色：当前集', style: TextStyle(fontSize: 12)),
-          const SizedBox(height: 12),
-          Expanded(
-            child: EpisodeGrid(
-              episodes: all,
-              currentId: session.episode?.id,
-              played: session.played,
-              busy: session.busy,
-              onSelected: session.selectEpisode,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => PlaybackShortcuts(
     onToggle: !session.busy && session.selected != null
@@ -390,7 +355,24 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
           ),
           const VerticalDivider(width: 1),
-          SizedBox(width: 340, child: _episodes()),
+          SizedBox(
+            width: 340,
+            child: PlayerSidebar(
+              detail: widget.detail,
+              episode: session.episode,
+              played: session.played,
+              busy: session.busy,
+              onSelected: session.selectEpisode,
+              loadComments:
+                  widget.loadComments ??
+                  (id, cursor) async =>
+                      (await commentService.client).getComments(
+                        widget.detail.summary.id,
+                        id,
+                        cursor: cursor,
+                      ),
+            ),
+          ),
         ],
       ),
     ),

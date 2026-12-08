@@ -128,3 +128,34 @@ class Playback {
     return null;
   }
 }
+
+class EpisodeComment {
+  const EpisodeComment({
+    required this.id,
+    required this.text,
+    required this.nickname,
+    this.createdAt,
+    this.likes = 0,
+    this.images = const [],
+  });
+  final String id, text, nickname;
+  final DateTime? createdAt;
+  final int likes;
+  final List<CommentImage> images;
+}
+
+class CommentImage {
+  const CommentImage({required this.thumbnail, required this.original});
+  final Uri thumbnail, original;
+}
+
+class CommentPage {
+  const CommentPage({
+    required this.items,
+    required this.cursor,
+    required this.hasMore,
+  });
+  final List<EpisodeComment> items;
+  final String cursor;
+  final bool hasMore;
+}

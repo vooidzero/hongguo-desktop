@@ -62,3 +62,13 @@
 - 手动切到目标集与自动续播共用入口；预取未完成时等待同一请求，结果失败、过期或无兼容片源时正常获取一次。
 - 暂停不会刷新或重试预取。切到其他分集或离开播放页丢弃预取；过期清理内存引用。尚未返回的旧请求结果不会重新写入缓存。
 - Windows 实测：真实加密片源提前取址，切集后播放成功，下一集只请求一次模型。测试命令：`./scripts/flutter.ps1 test integration_test/prefetch_test.dart -d windows`。
+
+## 分集评论（2026-12-09）
+
+- 侧栏默认为选集；用户点击评论后才请求列表。分集 ID 变化时销毁评论面板，忽略在途结果，关闭图片预览；新集不自动请求评论。重新打开时重新加载。
+- 每页请求 20 条，沿用服务端游标与顺序。接近列表底部加载下一页，也提供加载更多按钮；错误保留已有内容，手动重试。按评论 ID 去重，阻止游标循环。
+- 每条只显示昵称、正文、时间、点赞数及评论图片，不加载头像，不处理回复或点赞操作。
+- 图片字段为 `common.content.image_data_list.image_data`；`web_uri` 用作缩略图，`expand_web_url` / `web_url` 用作原图。保留签名 URL，复用 CoverImage 的系统 HEIC 解码，Flutter InteractiveViewer 展示大图，不引入新依赖或磁盘缓存。
+- 请求独立使用 Dart 实现。普通评论采用 GET `/novel/commentapi/comment/list/{episodeId}/v1/`，来源参数 4/18/4；参考 [hongguo-tv 接口记录](https://github.com/aston314/hongguo-tv/blob/main/docs/lists-pagination.md)，并通过当前设备真实分页响应验证，不复用其 SDK。
+- 验证：`./scripts/flutter.ps1 test integration_test/comments_test.dart -d windows`。协议只读探测：在 `packages/hongguo_api` 运行 `../../scripts/dart.ps1 run bin/probe_comments.dart <profile-path> 聚宝仙盆`，仅输出数量，不输出评论用户、图片链接或凭据。
+- 后续顺序：评论回复 → 弹幕 → 视频与封面缓存。

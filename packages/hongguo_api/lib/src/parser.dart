@@ -52,6 +52,64 @@ Uri? _url(Object? input) {
 Map<String, dynamic> _envelope(List<int> bytes) =>
     decodeResponse(ApiResponse(200, Uint8List.fromList(bytes)));
 
+CommentPage parseComments(List<int> bytes, {String currentCursor = '0'}) {
+  final data = _object(_envelope(bytes)['data']);
+  final info = _object(data['common_list_info']);
+  if (data['data_list'] is! List) {
+    throw const ApiException(ApiErrorKind.invalidResponse);
+  }
+  final items = <EpisodeComment>[];
+  for (final row in data['data_list'] as List) {
+    final comment = _optionalObject(_object(row)['comment']);
+    final common = _optionalObject(comment['common']);
+    final content = _optionalObject(common['content']);
+    final base = _optionalObject(
+      _optionalObject(common['user_info'])['base_info'],
+    );
+    final id = _text(comment['comment_id']);
+    final text = _text(content['text']);
+    final images = <CommentImage>[];
+    for (final value in _list(
+      _optionalObject(content['image_data_list'])['image_data'],
+    )) {
+      final image = _object(value);
+      final original =
+          _url(image['expand_web_url']) ??
+          _url(image['web_url']) ??
+          _url(image['web_uri']);
+      if (original != null) {
+        images.add(
+          CommentImage(
+            thumbnail: _url(image['web_uri']) ?? original,
+            original: original,
+          ),
+        );
+      }
+    }
+    if (id.isEmpty || (text.isEmpty && images.isEmpty)) continue;
+    final timestamp = _int(common['create_timestamp']);
+    items.add(
+      EpisodeComment(
+        id: id,
+        text: text,
+        nickname: _text(base['user_name']),
+        createdAt: timestamp > 0 && timestamp < 8640000000000
+            ? DateTime.fromMillisecondsSinceEpoch(timestamp * 1000, isUtc: true)
+            : null,
+        likes: _int(_optionalObject(comment['stat'])['digg_count']),
+        images: images,
+      ),
+    );
+  }
+  final cursor = _text(info['cursor']);
+  return CommentPage(
+    items: items,
+    cursor: cursor,
+    hasMore:
+        _bool(info['has_more']) && cursor.isNotEmpty && cursor != currentCursor,
+  );
+}
+
 SeriesSummary _summary(Map<String, dynamic> value, {String? id}) =>
     SeriesSummary(
       id: id ?? _first([value['series_id_str'], value['series_id']]),
