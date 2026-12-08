@@ -159,16 +159,18 @@ class _CommentsPanelState extends State<CommentsPanel> {
                 );
               }
               final item = items[index];
+              final metadataColor = Theme.of(context).colorScheme.outline;
+              final metadataStyle = Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.normal,
+                    color: metadataColor,
+                  );
               return Padding(
                 padding: const EdgeInsets.only(right: 12, bottom: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      item.nickname.isEmpty ? '匿名用户' : item.nickname,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 6),
                     if (item.text.isNotEmpty) SelectableText(item.text),
                     if (item.images.isNotEmpty)
                       Padding(
@@ -195,21 +197,24 @@ class _CommentsPanelState extends State<CommentsPanel> {
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 14,
+                      runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          _time(item.createdAt),
-                          style: Theme.of(context).textTheme.bodySmall,
+                          item.nickname.isEmpty ? '匿名用户' : item.nickname,
+                          style: metadataStyle,
                         ),
+                        Text(_time(item.createdAt), style: metadataStyle),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.thumb_up_outlined, size: 14),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${item.likes}',
-                              style: Theme.of(context).textTheme.bodySmall,
+                            Icon(
+                              Icons.thumb_up_outlined,
+                              size: 12,
+                              color: metadataColor,
                             ),
+                            const SizedBox(width: 4),
+                            Text('${item.likes}', style: metadataStyle),
                           ],
                         ),
                       ],
