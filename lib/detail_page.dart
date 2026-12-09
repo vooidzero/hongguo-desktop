@@ -106,6 +106,7 @@ class _DetailPageState extends State<DetailPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PlayerPage(
+          onShowDetail: () => Navigator.of(context).pop(),
           library: widget.library,
           detail: detail,
           resolve: widget.resolve,

@@ -61,6 +61,17 @@ class _LibrarySectionState extends State<LibrarySection> {
                   library: widget.library,
                 )
               : PlayerPage(
+                  onShowDetail: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DetailPage(
+                        initial: detail,
+                        loadSeries: client.getSeries,
+                        loadSeasons: client.getSeasons,
+                        resolve: client.resolvePlayback,
+                        library: widget.library,
+                      ),
+                    ),
+                  ),
                   detail: detail,
                   resolve: client.resolvePlayback,
                   initialEpisodeId: target.id,

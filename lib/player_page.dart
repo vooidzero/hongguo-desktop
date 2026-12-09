@@ -18,6 +18,7 @@ class PlayerPage extends StatefulWidget {
     required this.resolve,
     this.initialEpisodeId,
     this.onStarted,
+    this.onShowDetail,
     this.library,
     this.loadComments,
     this.loadReplies,
@@ -30,6 +31,7 @@ class PlayerPage extends StatefulWidget {
   final ReplyLoader? loadReplies;
   final DanmakuLoader? loadDanmaku;
   final ValueChanged<Episode>? onStarted;
+  final VoidCallback? onShowDetail;
   final Set<String> playedEpisodes;
   final SeriesDetail detail;
   final Future<Playback> Function(String) resolve;
@@ -45,6 +47,7 @@ class _PlayerPageState extends State<PlayerPage> {
 
   final commentService = CatalogService();
   double? dragging;
+  bool leavingForDetail = false;
   String? lastStarted;
   Timer? prefetchTimer;
   @override
@@ -295,6 +298,17 @@ class _PlayerPageState extends State<PlayerPage> {
           session.episode == null ? '播放' : '第 ${session.episode!.number} 集',
         ),
         actions: [
+          if (widget.onShowDetail != null)
+            TextButton.icon(
+              onPressed: leavingForDetail
+                  ? null
+                  : () {
+                      setState(() => leavingForDetail = true);
+                      widget.onShowDetail!();
+                    },
+              icon: const Icon(Icons.info_outline),
+              label: const Text('剧集详情'),
+            ),
           if (widget.library != null)
             TextButton.icon(
               onPressed: widget.library!.ready
