@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:hongguo_api/hongguo_api.dart';
 import 'comments_panel.dart';
+import 'danmaku_panel.dart';
 import 'episode_grid.dart';
 
 class PlayerSidebar extends StatefulWidget {
@@ -13,6 +14,9 @@ class PlayerSidebar extends StatefulWidget {
     required this.onSelected,
     required this.loadComments,
     this.loadReplies,
+    this.loadDanmaku,
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
   });
   final SeriesDetail detail;
   final Episode? episode;
@@ -21,16 +25,18 @@ class PlayerSidebar extends StatefulWidget {
   final ValueChanged<Episode> onSelected;
   final CommentLoader loadComments;
   final ReplyLoader? loadReplies;
+  final DanmakuLoader? loadDanmaku;
+  final Duration position, duration;
   @override
   State<PlayerSidebar> createState() => _PlayerSidebarState();
 }
 
 class _PlayerSidebarState extends State<PlayerSidebar> {
-  bool comments = false;
+  String tab = 'episodes';
   @override
   void didUpdateWidget(covariant PlayerSidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.episode?.id != widget.episode?.id) comments = false;
+    if (oldWidget.episode?.id != widget.episode?.id) tab = 'episodes';
   }
 
   @override
@@ -51,26 +57,44 @@ class _PlayerSidebarState extends State<PlayerSidebar> {
           '第 ${widget.detail.seasonIndex > 0 ? widget.detail.seasonIndex : 1} 季 · 共 ${widget.detail.episodes.length} 集',
         ),
         const SizedBox(height: 16),
-        SegmentedButton<bool>(
+        SegmentedButton<String>(
           segments: [
-            const ButtonSegment(value: false, label: Text('选集')),
+            const ButtonSegment(value: 'episodes', label: Text('选集')),
             ButtonSegment(
-              value: true,
+              value: 'comments',
               label: const Text('评论'),
               enabled: widget.episode != null && !widget.busy,
             ),
+            ButtonSegment(
+              value: 'danmaku',
+              label: const Text('弹幕'),
+              enabled:
+                  widget.episode != null &&
+                  !widget.busy &&
+                  widget.loadDanmaku != null,
+            ),
           ],
-          selected: {comments},
-          onSelectionChanged: (value) =>
-              setState(() => comments = value.single),
+          showSelectedIcon: false,
+          selected: {tab},
+          onSelectionChanged: (value) => setState(() => tab = value.single),
         ),
-        if (comments && widget.episode != null)
+        if (tab == 'comments' && widget.episode != null)
           Expanded(
             child: CommentsPanel(
               key: ValueKey(widget.episode!.id),
               episode: widget.episode!,
               load: widget.loadComments,
               loadReplies: widget.loadReplies,
+            ),
+          )
+        else if (tab == 'danmaku' && widget.episode != null)
+          Expanded(
+            child: DanmakuPanel(
+              key: ValueKey(widget.episode!.id),
+              episode: widget.episode!,
+              position: widget.position,
+              duration: widget.duration,
+              load: widget.loadDanmaku!,
             ),
           )
         else ...[

@@ -161,3 +161,23 @@ class CommentPage {
   final String cursor;
   final bool hasMore;
 }
+
+class Danmaku {
+  const Danmaku({required this.id, required this.text, required this.offsetMs});
+  final String id;
+  final String text;
+  final int offsetMs;
+}
+
+class DanmakuPage {
+  const DanmakuPage({
+    required this.items,
+    required this.nextMs,
+    required this.cursor,
+    required this.hasMore,
+  });
+  final List<Danmaku> items;
+  final int nextMs;
+  final String cursor;
+  final bool hasMore;
+}

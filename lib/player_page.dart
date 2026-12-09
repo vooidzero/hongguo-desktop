@@ -6,6 +6,7 @@ import 'native_playback.dart';
 import 'playback_session.dart';
 import 'player_sidebar.dart';
 import 'comments_panel.dart';
+import 'danmaku_panel.dart';
 import 'catalog_service.dart';
 import 'playback_shortcuts.dart';
 import 'library_store.dart';
@@ -20,12 +21,14 @@ class PlayerPage extends StatefulWidget {
     this.library,
     this.loadComments,
     this.loadReplies,
+    this.loadDanmaku,
     this.playedEpisodes = const {},
   });
   final String? initialEpisodeId;
   final LibraryStore? library;
   final CommentLoader? loadComments;
   final ReplyLoader? loadReplies;
+  final DanmakuLoader? loadDanmaku;
   final ValueChanged<Episode>? onStarted;
   final Set<String> playedEpisodes;
   final SeriesDetail detail;
@@ -365,6 +368,18 @@ class _PlayerPageState extends State<PlayerPage> {
               played: session.played,
               busy: session.busy,
               onSelected: session.selectEpisode,
+              position: engine.position,
+              duration: engine.player.state.duration,
+              loadDanmaku:
+                  widget.loadDanmaku ??
+                  (id, start, duration, cursor) async =>
+                      (await commentService.client).getDanmaku(
+                        widget.detail.summary.id,
+                        id,
+                        startMs: start,
+                        durationMs: duration,
+                        cursor: cursor,
+                      ),
               loadReplies:
                   widget.loadReplies ??
                   (id, commentId, cursor) async =>

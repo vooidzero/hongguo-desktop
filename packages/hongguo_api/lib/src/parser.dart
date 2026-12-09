@@ -55,6 +55,36 @@ Map<String, dynamic> _envelope(List<int> bytes) =>
 CommentPage parseComments(List<int> bytes, {String currentCursor = '0'}) =>
     _parseDiscussion(bytes, currentCursor: currentCursor, replies: false);
 
+DanmakuPage parseDanmaku(List<int> bytes) {
+  final data = _object(_envelope(bytes)['data']);
+  final info = _object(data['common_list_info']);
+  final rows = data['data_list'];
+  if (rows is! List) throw const ApiException(ApiErrorKind.invalidResponse);
+  final items = <Danmaku>[];
+  for (final row in rows) {
+    final comment = _optionalObject(_object(row)['comment']);
+    final offset = _optionalObject(comment['expand'])['offset_time'];
+    final ms = int.tryParse(_text(offset));
+    final content = _optionalObject(
+      _optionalObject(comment['common'])['content'],
+    );
+    final text = _text(content['text']);
+    if (ms == null || ms < 0 || text.isEmpty) continue;
+    items.add(
+      Danmaku(id: _text(comment['comment_id']), text: text, offsetMs: ms),
+    );
+  }
+  items.sort((a, b) => a.offsetMs.compareTo(b.offsetMs));
+  return DanmakuPage(
+    items: items,
+    nextMs: _int(
+      _optionalObject(data['extra'])['next_query_danmaku_list_time'],
+    ),
+    cursor: _text(info['cursor']),
+    hasMore: _bool(info['has_more']),
+  );
+}
+
 CommentPage parseReplies(List<int> bytes, {String currentCursor = '0'}) =>
     _parseDiscussion(bytes, currentCursor: currentCursor, replies: true);
 

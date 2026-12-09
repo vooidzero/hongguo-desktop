@@ -80,3 +80,12 @@
 - 每条评论独立保留游标、已加载回复、去重集合与加载状态；收起不自动取消在途请求，但晚到结果仅保存到当前面板内存，不重新展开。关闭评论面板、切集和退出播放页后旧结果失效。
 - 回复与评论共用正文、图片预览、浅色辅助信息组件，缩进 16px；分页失败保留已有回复并提供重试。已删除或无可展示内容时说明“暂无可展示的回复”。
 - 协议参考 [hongguo-tv 回复接口记录](https://github.com/aston314/hongguo-tv/blob/main/docs/player-actions.md)，真实匿名请求已验证两页共 13 条回复。验证命令：`./scripts/flutter.ps1 test integration_test/replies_test.dart -d windows`；只读协议探测为包目录下 `../../scripts/dart.ps1 run bin/probe_replies.dart <profile-path>`。
+
+## 弹幕列表（2026-12-10）
+
+- 播放侧栏新增与“选集 / 评论”并列的“弹幕”页签；默认选集，切集后返回选集，未打开时不请求弹幕。
+- 时间、弹幕内容两列，正文突出、时间浅色；按播放时间升序展示当前时间前后各 30 秒内的内容，暂停保持不动，拖动进度后跟随更新。
+- 独立实现按时间窗口读取接口：POST `/novel/commentapi/comment/list/{episodeId}/v1/`，`comment_source=601`、`server_channel=1000`、`comment_type=20`，起点和实际视频时长使用毫秒。依照服务端下一窗口和游标继续读取，最多 12 页，防止异常循环。
+- 仅在跨越 30 秒区间时补充附近窗口，不逐秒请求，不扫描整集。当前面板临时保留附近数据并按 ID 去重，关闭后释放；不涉及磁盘缓存。切集、关闭或新的跳转会忽略旧请求结果。
+- 失败保留已加载内容并提供“重试弹幕”。弹幕不覆盖视频，不提供发布、点赞等操作。
+- 测试：`./scripts/flutter.ps1 test`；包目录 `../../scripts/dart.ps1 test`；Windows 真实接口 `./scripts/flutter.ps1 test integration_test/danmaku_test.dart -d windows`。

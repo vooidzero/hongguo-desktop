@@ -189,6 +189,48 @@ class HongguoClient {
     return parseReplies(response.body, currentCursor: cursor);
   }
 
+  Future<DanmakuPage> getDanmaku(
+    String seriesId,
+    String episodeId, {
+    required int startMs,
+    required int durationMs,
+    String cursor = '',
+  }) async {
+    seriesBody(seriesId);
+    playbackBody(episodeId);
+    if (startMs < 0 || durationMs < 0 || cursor.length > 4000) {
+      throw ArgumentError('Invalid danmaku window');
+    }
+    final profile = await session.ensureRegistered();
+    final response = await _send(
+      profile,
+      '/novel/commentapi/comment/list/$episodeId/v1/',
+      deviceQuery(profile),
+      body: utf8.encode(
+        jsonEncode({
+          'aid': 8662,
+          'comment_source': 601,
+          'server_channel': 1000,
+          'comment_type': 20,
+          'compliance_status': 0,
+          'count': 90,
+          'cursor': cursor,
+          'group_id': episodeId,
+          'group_type': 30,
+          'sort': 1,
+          'business_param': {
+            'book_id': seriesId,
+            'start_offset_time': startMs,
+            'playlet_item_duration': durationMs > 0 ? durationMs : 3600000,
+            'need_danmaku_guide_type': [1, 3, 4, 2],
+          },
+        }),
+      ),
+      extraHeaders: {'comment-source': '601', 'server-channel': '1000'},
+    );
+    return parseDanmaku(response.body);
+  }
+
   Future<ApiResponse> _send(
     DeviceProfile p,
     String path,
