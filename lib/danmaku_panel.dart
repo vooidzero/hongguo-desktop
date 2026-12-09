@@ -115,7 +115,7 @@ class _DanmakuPanelState extends State<DanmakuPanel> {
     final unique = <String, Danmaku>{};
     for (final page in pages.values) {
       for (final item in page.items) {
-        if ((item.offsetMs - now).abs() <= 30000) {
+        if ((item.offsetMs - now).abs() <= 15000) {
           unique[item.id.isEmpty ? '${item.offsetMs}:${item.text}' : item.id] =
               item;
         }
@@ -132,7 +132,7 @@ class _DanmakuPanelState extends State<DanmakuPanel> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text('${time(now)} · 前后 30 秒的弹幕', style: muted),
+          child: Text('${time(now)} · 前后 15 秒的弹幕', style: muted),
         ),
         Row(
           children: [

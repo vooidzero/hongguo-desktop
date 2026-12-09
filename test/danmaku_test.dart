@@ -59,7 +59,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, [0, 30000, 60000]);
     expect(find.text('弹幕 0'), findsNothing);
-    expect(find.text('弹幕 60000'), findsOneWidget);
+    expect(find.text('弹幕 30000'), findsOneWidget);
+    expect(find.text('弹幕 60000'), findsNothing);
     update(() => position = const Duration(seconds: 41));
     await tester.pumpAndSettle();
     expect(requests.length, 3);
