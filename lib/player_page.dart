@@ -19,11 +19,13 @@ class PlayerPage extends StatefulWidget {
     this.onStarted,
     this.library,
     this.loadComments,
+    this.loadReplies,
     this.playedEpisodes = const {},
   });
   final String? initialEpisodeId;
   final LibraryStore? library;
   final CommentLoader? loadComments;
+  final ReplyLoader? loadReplies;
   final ValueChanged<Episode>? onStarted;
   final Set<String> playedEpisodes;
   final SeriesDetail detail;
@@ -363,6 +365,15 @@ class _PlayerPageState extends State<PlayerPage> {
               played: session.played,
               busy: session.busy,
               onSelected: session.selectEpisode,
+              loadReplies:
+                  widget.loadReplies ??
+                  (id, commentId, cursor) async =>
+                      (await commentService.client).getReplies(
+                        widget.detail.summary.id,
+                        id,
+                        commentId,
+                        cursor: cursor,
+                      ),
               loadComments:
                   widget.loadComments ??
                   (id, cursor) async =>

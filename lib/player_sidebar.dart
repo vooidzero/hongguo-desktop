@@ -12,6 +12,7 @@ class PlayerSidebar extends StatefulWidget {
     required this.busy,
     required this.onSelected,
     required this.loadComments,
+    this.loadReplies,
   });
   final SeriesDetail detail;
   final Episode? episode;
@@ -19,6 +20,7 @@ class PlayerSidebar extends StatefulWidget {
   final bool busy;
   final ValueChanged<Episode> onSelected;
   final CommentLoader loadComments;
+  final ReplyLoader? loadReplies;
   @override
   State<PlayerSidebar> createState() => _PlayerSidebarState();
 }
@@ -68,6 +70,7 @@ class _PlayerSidebarState extends State<PlayerSidebar> {
               key: ValueKey(widget.episode!.id),
               episode: widget.episode!,
               load: widget.loadComments,
+              loadReplies: widget.loadReplies,
             ),
           )
         else ...[

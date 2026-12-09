@@ -72,3 +72,11 @@
 - 请求独立使用 Dart 实现。普通评论采用 GET `/novel/commentapi/comment/list/{episodeId}/v1/`，来源参数 4/18/4；参考 [hongguo-tv 接口记录](https://github.com/aston314/hongguo-tv/blob/main/docs/lists-pagination.md)，并通过当前设备真实分页响应验证，不复用其 SDK。
 - 验证：`./scripts/flutter.ps1 test integration_test/comments_test.dart -d windows`。协议只读探测：在 `packages/hongguo_api` 运行 `../../scripts/dart.ps1 run bin/probe_comments.dart <profile-path> 聚宝仙盆`，仅输出数量，不输出评论用户、图片链接或凭据。
 - 后续顺序：评论回复 → 弹幕 → 视频与封面缓存。
+
+## 评论回复（2026-12-10）
+
+- 展开入口数量取主评论 `stat.reply_count`。首次展开才请求回复；仅提供查看与展开/收起，不包含发表、点赞或分享操作。
+- POST `/novel/commentapi/reply/list/{commentId}/v1/`：JSON 参数来源 504/18/4，group_type=30、count=10，附同值 comment-source/server-channel 请求头。回复列表与分页字段分别为 reply_list / comment_list_info，兼容 Common 和 common，以及包装在 reply 字段内的条目。请求签名仍由独立 Dart 实现提供。
+- 每条评论独立保留游标、已加载回复、去重集合与加载状态；收起不自动取消在途请求，但晚到结果仅保存到当前面板内存，不重新展开。关闭评论面板、切集和退出播放页后旧结果失效。
+- 回复与评论共用正文、图片预览、浅色辅助信息组件，缩进 16px；分页失败保留已有回复并提供重试。已删除或无可展示内容时说明“暂无可展示的回复”。
+- 协议参考 [hongguo-tv 回复接口记录](https://github.com/aston314/hongguo-tv/blob/main/docs/player-actions.md)，真实匿名请求已验证两页共 13 条回复。验证命令：`./scripts/flutter.ps1 test integration_test/replies_test.dart -d windows`；只读协议探测为包目录下 `../../scripts/dart.ps1 run bin/probe_replies.dart <profile-path>`。

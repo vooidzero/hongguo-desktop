@@ -6,12 +6,32 @@ import 'cover_image.dart';
 
 typedef CommentLoader =
     Future<CommentPage> Function(String episodeId, String cursor);
+typedef ReplyLoader =
+    Future<CommentPage> Function(
+      String episodeId,
+      String commentId,
+      String cursor,
+    );
+
+class _ReplyThread {
+  bool expanded = false, busy = false, loaded = false, more = true;
+  String cursor = '0';
+  String? error;
+  final items = <EpisodeComment>[];
+  final ids = <String>{}, cursors = <String>{};
+}
 
 /// Created only when the user opens comments. Disposal ignores late responses.
 class CommentsPanel extends StatefulWidget {
-  const CommentsPanel({super.key, required this.episode, required this.load});
+  const CommentsPanel({
+    super.key,
+    required this.episode,
+    required this.load,
+    this.loadReplies,
+  });
   final Episode episode;
   final CommentLoader load;
+  final ReplyLoader? loadReplies;
   @override
   State<CommentsPanel> createState() => _CommentsPanelState();
 }
@@ -21,6 +41,7 @@ class _CommentsPanelState extends State<CommentsPanel> {
   final items = <EpisodeComment>[];
   final seen = <String>{};
   final cursors = <String>{};
+  final threads = <String, _ReplyThread>{};
   String cursor = '0';
   bool busy = false, more = true;
   String? error;
@@ -35,6 +56,126 @@ class _CommentsPanelState extends State<CommentsPanel> {
 
   void _scroll() {
     if (scroll.position.extentAfter < 200 && error == null) unawaited(_load());
+  }
+
+  Future<void> _loadReplies(EpisodeComment comment, _ReplyThread thread) async {
+    if (thread.busy || !thread.more || widget.loadReplies == null) return;
+    setState(() {
+      thread.busy = true;
+      thread.error = null;
+    });
+    try {
+      final page = await widget.loadReplies!(
+        widget.episode.id,
+        comment.id,
+        thread.cursor,
+      );
+      if (!mounted) return;
+      setState(() {
+        thread.loaded = true;
+        thread.cursors.add(thread.cursor);
+        thread.items.addAll(
+          page.items.where((item) => thread.ids.add(item.id)),
+        );
+        thread.more =
+            page.hasMore &&
+            page.cursor.isNotEmpty &&
+            !thread.cursors.contains(page.cursor);
+        thread.cursor = page.cursor;
+      });
+    } catch (e) {
+      if (mounted) setState(() => thread.error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => thread.busy = false);
+    }
+  }
+
+  Widget _replies(EpisodeComment comment) {
+    final thread = threads.putIfAbsent(comment.id, _ReplyThread.new);
+    final color = Theme.of(context).colorScheme.outline;
+    Widget toggle() => TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+      ),
+      onPressed: () {
+        setState(() => thread.expanded = !thread.expanded);
+        if (thread.expanded && !thread.loaded) {
+          unawaited(_loadReplies(comment, thread));
+        }
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!thread.expanded) ...[
+            SizedBox(
+              width: 24,
+              child: Divider(color: color.withValues(alpha: .4)),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Text(thread.expanded ? '收起' : '展开${comment.replyCount}条回复'),
+          Icon(
+            thread.expanded ? Icons.expand_less : Icons.expand_more,
+            size: 18,
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!thread.expanded)
+            toggle()
+          else ...[
+            Padding(
+              padding: const EdgeInsets.only(left: 16, top: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final reply in thread.items)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _content(reply),
+                    ),
+                  if (thread.busy)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  else if (thread.error != null) ...[
+                    Text(
+                      thread.error!,
+                      style: TextStyle(color: color, fontSize: 12),
+                    ),
+                    TextButton(
+                      onPressed: () => _loadReplies(comment, thread),
+                      child: const Text('重试回复'),
+                    ),
+                  ] else if (thread.more)
+                    TextButton(
+                      onPressed: () => _loadReplies(comment, thread),
+                      child: const Text('加载更多回复'),
+                    )
+                  else if (thread.items.isEmpty)
+                    Text(
+                      '暂无可展示的回复',
+                      style: TextStyle(color: color, fontSize: 12),
+                    ),
+                  toggle(),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _load() async {
@@ -117,6 +258,67 @@ class _CommentsPanelState extends State<CommentsPanel> {
     if (preview == route) preview = null;
   }
 
+  Widget _content(EpisodeComment item) {
+    final metadataColor = Theme.of(context).colorScheme.outline;
+    final metadataStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.normal,
+      color: metadataColor,
+    );
+    return Padding(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (item.text.isNotEmpty) SelectableText(item.text),
+          if (item.images.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final image in item.images)
+                    InkWell(
+                      onTap: () => _preview(image),
+                      child: SizedBox(
+                        width: 84,
+                        height: 100,
+                        child: CommentPicture(
+                          uri: image.thumbnail,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                item.nickname.isEmpty ? '匿名用户' : item.nickname,
+                style: metadataStyle,
+              ),
+              Text(_time(item.createdAt), style: metadataStyle),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.thumb_up_outlined, size: 12, color: metadataColor),
+                  const SizedBox(width: 4),
+                  Text('${item.likes}', style: metadataStyle),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   String _time(DateTime? date) {
     if (date == null) return '时间未知';
     final d = date.toLocal();
@@ -159,66 +361,14 @@ class _CommentsPanelState extends State<CommentsPanel> {
                 );
               }
               final item = items[index];
-              final metadataColor = Theme.of(context).colorScheme.outline;
-              final metadataStyle = Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.normal,
-                    color: metadataColor,
-                  );
               return Padding(
                 padding: const EdgeInsets.only(right: 12, bottom: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (item.text.isNotEmpty) SelectableText(item.text),
-                    if (item.images.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final image in item.images)
-                              InkWell(
-                                onTap: () => _preview(image),
-                                child: SizedBox(
-                                  width: 84,
-                                  height: 100,
-                                  child: CommentPicture(
-                                    uri: image.thumbnail,
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          item.nickname.isEmpty ? '匿名用户' : item.nickname,
-                          style: metadataStyle,
-                        ),
-                        Text(_time(item.createdAt), style: metadataStyle),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.thumb_up_outlined,
-                              size: 12,
-                              color: metadataColor,
-                            ),
-                            const SizedBox(width: 4),
-                            Text('${item.likes}', style: metadataStyle),
-                          ],
-                        ),
-                      ],
-                    ),
+                    _content(item),
+                    if (item.replyCount > 0 && widget.loadReplies != null)
+                      _replies(item),
                     const Divider(height: 24),
                   ],
                 ),

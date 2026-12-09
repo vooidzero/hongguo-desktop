@@ -152,6 +152,43 @@ class HongguoClient {
     return parseComments(response.body, currentCursor: cursor);
   }
 
+  Future<CommentPage> getReplies(
+    String seriesId,
+    String episodeId,
+    String commentId, {
+    String cursor = '0',
+  }) async {
+    seriesBody(seriesId);
+    if (!RegExp(r'^[1-9][0-9]{0,24}$').hasMatch(episodeId) ||
+        !RegExp(r'^[1-9][0-9]{0,24}$').hasMatch(commentId) ||
+        cursor.length > 4000) {
+      throw ArgumentError('Invalid reply parameters');
+    }
+    final profile = await session.ensureRegistered();
+    final response = await _send(
+      profile,
+      '/novel/commentapi/reply/list/$commentId/v1/',
+      deviceQuery(profile),
+      body: utf8.encode(
+        jsonEncode({
+          'comment_source': 504,
+          'server_channel': 18,
+          'comment_id': commentId,
+          'comment_type': 4,
+          'group_id': episodeId,
+          'group_type': 30,
+          'business_param': {'need_count': true, 'book_id': seriesId},
+          'count': 10,
+          'cursor': cursor,
+          'aid': 8662,
+          'compliance_status': 0,
+        }),
+      ),
+      extraHeaders: {'comment-source': '504', 'server-channel': '18'},
+    );
+    return parseReplies(response.body, currentCursor: cursor);
+  }
+
   Future<ApiResponse> _send(
     DeviceProfile p,
     String path,
@@ -159,11 +196,13 @@ class HongguoClient {
     List<int>? body,
     bool playback = false,
     bool legacy = false,
+    Map<String, String> extraHeaders = const {},
   }) async {
     final signed = signer.sign(query, body: body, playback: playback);
     final now = clock().millisecondsSinceEpoch;
     final headers = <String, String>{
       ...signed.headers,
+      ...extraHeaders,
       'User-Agent': playback
           ? Protocol.userAgent.replaceFirst('/73932', '/74332')
           : Protocol.userAgent,

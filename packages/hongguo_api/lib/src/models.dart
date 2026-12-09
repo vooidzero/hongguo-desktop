@@ -136,11 +136,13 @@ class EpisodeComment {
     required this.nickname,
     this.createdAt,
     this.likes = 0,
+    this.replyCount = 0,
     this.images = const [],
   });
   final String id, text, nickname;
   final DateTime? createdAt;
   final int likes;
+  final int replyCount;
   final List<CommentImage> images;
 }
 
